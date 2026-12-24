@@ -19,6 +19,7 @@ import {
   split,
   supersetActions,
 } from '@/lib/workout/supersetGroups';
+import { serverExerciseIds } from '@/lib/workout/outbox';
 import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import '@/styles/workout-sheets.css';
 
@@ -47,7 +48,10 @@ const rowsOf = (template?: Template): Row[] => {
 
 /** A template open: what it has inside, ready to start or to change without starting anything. */
 export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
-  const catalog = useExerciseMap();
+  const exercises = useExerciseMap();
+  // One made offline changes its id when the server takes it, also with the template open.
+  const exerciseOf = (id: string) =>
+    exercises.get(id) ?? exercises.get(serverExerciseIds.get(id) ?? '');
   const save = useSaveTemplate();
   const [name, setName] = useState(template?.name ?? '');
   const [rows, setRows] = useState<Row[]>(() => rowsOf(template));
@@ -77,7 +81,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
 
   // Left unnamed, it is called after what it trains: «Pecho y tríceps».
   const muscles = rows
-    .map(({ exerciseId }) => catalog.get(exerciseId)?.muscle)
+    .map(({ exerciseId }) => exerciseOf(exerciseId)?.muscle)
     .filter((muscle) => !!muscle) // One already deleted has none.
     .map((muscle) => MUSCLE_LABEL[muscle]);
   const suggested =
@@ -157,7 +161,7 @@ export function TemplateSheet({ template, onClose, onStart, onDelete }: Props) {
         <div className="workout-sheet-body">
           <ol className="tpl-rows">
             {rows.map((item, index) => {
-              const exercise = catalog.get(item.exerciseId);
+              const exercise = exerciseOf(item.exerciseId);
               const variant = formatVariant(item.variant).replace(/[()]/g, '');
               return (
                 <li key={item.key} data-joined={isJoined(rows, index) || undefined}>

@@ -98,7 +98,7 @@ export function WorkoutHistoryDetail({
   onEdit,
   beside,
 }: Props) {
-  const focus = useReturnFocus();
+  const { mark, ...focus } = useReturnFocus();
   const records = useMemo(
     () =>
       detail
@@ -122,6 +122,7 @@ export function WorkoutHistoryDetail({
           <DialogOverlay />
           <DialogPrimitive.Content className="hd" aria-describedby={undefined} {...focus}>
             <BackCloses />
+            {mark}
             <header className="hd-head">
               <DialogTitle className="hd-name">
                 {sessionName(detail, (id) => catalog.get(id)?.name)}
@@ -282,7 +283,7 @@ function ExerciseCard({
           </strong>
           <small>
             {ex.supersetId && <span className="hd-tag">Superserie</span>}
-            {done} de {ex.sets.length} series
+            {done} de {ex.sets.length} {ex.sets.length === 1 ? 'serie' : 'series'}
             {top && <> · mejor {top}</>}
           </small>
         </span>

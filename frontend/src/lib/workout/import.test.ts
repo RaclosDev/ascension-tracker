@@ -6,6 +6,8 @@ import {
   inferExerciseMetadata,
   parseHevyCsv,
 } from './import';
+import { readFileSync } from 'node:fs';
+import { HEVY_CATALOG_IDS } from './hevyNames';
 import { Exercise } from './types';
 
 describe('parseCsvRows', () => {
@@ -171,5 +173,84 @@ describe('parseHevyCsv', () => {
     expect(result.workouts[0]?.name?.startsWith("'=")).toBe(true);
     expect(result.workouts[0]?.notes?.startsWith("'+")).toBe(true);
     expect(result.workouts[0]?.exercises[0]?.notes?.startsWith("'@")).toBe(true);
+  });
+});
+
+describe('a file of Hevy', () => {
+  const read = (file: string): Exercise[] =>
+    JSON.parse(readFileSync(`public/${file}`, 'utf8')) as Exercise[];
+  const base = read('exercises-base.json');
+  const catalog = read('exercises.json');
+  const header =
+    'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_type,weight_kg,reps,distance_km,duration_seconds,rpe';
+  const file = (rows: string[], head = header) =>
+    parseHevyCsv(
+      [head, ...rows.map((row) => `"Día","12 dic 2025, 18:30","12 dic 2025, 19:32",,${row}`)].join(
+        '\n',
+      ),
+      catalog,
+      [],
+      base,
+    );
+  const only = (row: string, head?: string) => {
+    const parsed = file([row], head);
+    return { ...parsed.workouts[0].exercises[0], created: parsed.newCustomExercises, parsed };
+  };
+
+  it('points every known name to an exercise that is offered', () => {
+    const offered = new Set(
+      [...base, ...catalog].filter((ex) => !ex.hidden && !ex.duplicateOf).map((ex) => ex.id),
+    );
+    expect(HEVY_CATALOG_IDS.filter((id) => !offered.has(id))).toEqual([]);
+  });
+
+  it.each([
+    ['Bench Press (Barbell)', 'base-pecho-press-de-pecho-plano-barra'],
+    ['Press de Banca (Barra)', 'base-pecho-press-de-pecho-plano-barra'],
+    ['Extensión de Pierna (Máquina)', 'base-cuadriceps-extensiones-de-cuadriceps-maquina'],
+    ['Curl de Bíceps (Mancuernas)', 'base-biceps-curl-de-biceps-mancuernas'],
+  ])('finds «%s» in the catalogue', (name, id) => {
+    const exercise = only(`"${name}",,,normal,82.5,8,,,8.5`);
+    expect(exercise.exerciseId).toBe(id);
+    expect(exercise.created).toEqual([]);
+    expect(exercise.sets[0]).toMatchObject({ weight: '82.5', reps: '8', duration: '', rpe: '8.5' });
+  });
+
+  it('writes the time as the app does: a clock for cardio, seconds for what is held', () => {
+    expect(only('Running,,,normal,,,5.2,2100,')).toMatchObject({
+      exerciseId: 'ex-0685',
+      sets: [{ distance: '5.2', duration: '35:00', reps: '' }],
+    });
+    expect(only('Plancha,,,normal,,,,95,')).toMatchObject({
+      exerciseId: 'base-abdominales-plancha-peso-corporal',
+      sets: [{ reps: '95', duration: '' }],
+    });
+    expect(only('Dead Hang,,,normal,,,,45,')).toMatchObject({
+      sets: [{ reps: '45', duration: '' }],
+      created: [{ measure: 'SECONDS' }],
+    });
+  });
+
+  it('keeps the repetitions of one the catalogue counts in minutes', () => {
+    expect(only('Burpee,,,normal,,20,,,')).toMatchObject({
+      sets: [{ reps: '20' }],
+      created: [{ name: 'Burpee', measure: 'REPS' }],
+    });
+  });
+
+  it('does not make up the muscle of one it does not know', () => {
+    expect(only('Turkish Get Up Special,,,normal,16,5,,,').created[0].muscle).toBeNull();
+  });
+
+  it('turns pounds and miles into kilos and kilometres', () => {
+    const imperial = header.replace('weight_kg', 'weight_lbs').replace('km', 'miles');
+    expect(only('Bench Press (Barbell),,,normal,225,5,,,', imperial).sets[0].weight).toBe('102.06');
+    expect(only('Running,,,normal,,,3.1,1800,', imperial).sets[0].distance).toBe('4.99');
+  });
+
+  it('says when the file has no weights', () => {
+    const without = header.replace('weight_kg', 'other');
+    expect(only('Plancha,,,normal,,,,95,', without).parsed.withoutWeights).toBe(true);
+    expect(only('Plancha,,,normal,,,,95,').parsed.withoutWeights).toBe(false);
   });
 });

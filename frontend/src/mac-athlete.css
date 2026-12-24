@@ -1476,10 +1476,17 @@ html[data-skin='mac'] .main-content .live-session-count {
 html[data-skin='mac'] .main-content .exercise-card-rest-pill {
   flex: 0 0 auto;
 }
-html[data-skin='mac'] .main-content .ui-select.exercise-card-rest-select {
+html[data-skin='mac']
+  .main-content
+  .exercise-card-rest-pill
+  button.ui-select.exercise-card-rest-select {
   width: auto;
   max-width: none;
+  height: auto;
+  min-height: 0;
   padding: 0;
+  border: 0;
+  background: none;
 }
 html[data-skin='mac'] .main-content .ui-select.exercise-card-rest-select > span {
   overflow: visible;

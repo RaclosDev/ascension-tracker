@@ -62,6 +62,14 @@ public interface WorkoutRepository extends JpaRepository<Workout, String> {
     @Query("SELECT w.startedAt FROM Workout w WHERE w.userEmail = :userEmail AND w.startedAt IS NOT NULL")
     List<Long> findStartedAtByUserEmail(@Param("userEmail") String userEmail);
 
+    interface StartAndName {
+        Long getStartedAt();
+        String getName();
+    }
+
+    @Query("SELECT w.startedAt AS startedAt, w.name AS name FROM Workout w WHERE w.userEmail = :userEmail AND w.startedAt BETWEEN :since AND :until")
+    List<StartAndName> findStartsAndNames(@Param("userEmail") String userEmail, @Param("since") long since, @Param("until") long until);
+
     /**
      * Totals for one user, starting from that user's workouts: their exercise ids and then their sets are
      * read through the indexes in one array lookup each, so the cost follows this user's history, not

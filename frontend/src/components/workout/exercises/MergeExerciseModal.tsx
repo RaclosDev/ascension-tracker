@@ -12,6 +12,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { equipmentLabel, EQUIPMENT_OPTIONS, MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
+import { isListed } from '@/lib/workout/exerciseSearch';
 import { normalizeString } from '@/lib/workout/format';
 import { MUSCLE_LABEL, type Equipment, type Exercise, type MuscleGroup } from '@/lib/workout/types';
 import { calculateMergeMatchScore } from '@/utils/stringMetrics';
@@ -79,7 +80,14 @@ export function MergeExerciseModal({
     const isSearchingOrFiltering =
       Boolean(deferredQuery.trim()) || filterMuscle !== 'ALL' || filterEquip !== 'ALL';
 
+    // The rare ones only when looked for, and never one that repeats the name of another.
+    const names = new Set(allExercises.filter(isListed).map((ex) => normalizeString(ex.name)));
+    const offered = (ex: Exercise) =>
+      isListed(ex) ||
+      (!ex.duplicateOf && !!deferredQuery.trim() && !names.has(normalizeString(ex.name)));
+
     return allExercises
+      .filter(offered)
       .filter((ex) => !hiddenEquipments.includes(ex.equipment))
       .filter((ex) => ex.id !== sourceExercise.id)
       .filter((ex) => filterMuscle === 'ALL' || ex.muscle === filterMuscle)
