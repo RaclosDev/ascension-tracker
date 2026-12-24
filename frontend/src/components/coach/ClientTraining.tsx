@@ -103,7 +103,7 @@ export default function TrainingSection({
               </Select>
             </label>
           </div>
-          <QueryState isLoading={false} isError={history.isError} />
+          <QueryState of={[history]} loading={false} />
           {history.isLoading && (
             <ul className="tr-history" role="status" aria-label="Cargando entrenamientos…">
               {Array.from({ length: 10 }, (_, i) => (
@@ -170,7 +170,7 @@ export default function TrainingSection({
               <Stat label="Volumen" value={formatVolume(s.totalVolume)} />
             </div>
           )}
-          <QueryState isLoading={recent.isLoading} isError={recent.isError} />
+          <QueryState of={[recent]} />
           {recent.data && recent.data.length > 0 && (
             <div className="tr-stats-maps">
               <ActivityHeatmap history={recent.data} />

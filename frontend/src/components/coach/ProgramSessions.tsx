@@ -19,6 +19,8 @@ import {
 import { type CompletedWorkout } from '@/lib/workout/types';
 import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
+import { isUnavailable } from '@/lib/workout/api';
 
 const STATUS_COLORS: Record<SessionStatus, string> = {
   DONE: 'var(--color-success)',
@@ -60,6 +62,9 @@ export function ProgramSessions({
     sessions.data?.filter((s) => (!weekStart && allWeeks) || (s.date >= from && s.date < until)) ??
     [];
 
+  // Without a network it is not known what the plan has: not the same as having nothing.
+  if (!sessions.isError && isUnavailable(sessions))
+    return <QueryErrorNotice retry={() => void sessions.refetch()} pending={sessions.isFetching} />;
   if (date) {
     const session = sessions.data?.find((s) => s.date === date);
     if (!session)

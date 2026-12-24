@@ -39,6 +39,7 @@ vi.mock('../lib/workout/catalog-query', () => ({
   }),
 }));
 vi.mock('../lib/workout/api', () => ({
+  isUnavailable: () => false,
   useWorkoutPreferences: () => ({ data: undefined }),
   useCustomExercises: () => ({
     useNamedExercises: () => [],

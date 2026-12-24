@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { QueryErrorNotice } from '@/components/QueryErrorNotice';
+import { isUnavailable } from '@/lib/workout/api';
 import { CoachPageHeader, CoachWorkspace } from '../components/coach/CoachWorkspace';
 import { apiErrorMessage } from '../lib/coach/api';
 import { ApplyDialog, type Applying } from '../components/coach/ApplyDialog';
@@ -201,7 +203,9 @@ export default function CoachPlanningPage() {
       },
     })),
   };
-  const query = tab === 'nutricion' ? templates : tab === 'recetas' ? recipes : programs;
+  const queryOf = (id: string) =>
+    id === 'nutricion' ? templates : id === 'recetas' ? recipes : programs;
+  const query = queryOf(tab);
   // The favourites lead, each group in its own order: the ones a coach uses most are at hand.
   const rows = rowsByTab[tab]
     .filter(
@@ -264,7 +268,7 @@ export default function CoachPlanningPage() {
             }}
           >
             {t.label}
-            <span>{rowsByTab[t.id].length}</span>
+            <span>{isUnavailable(queryOf(t.id)) ? '—' : rowsByTab[t.id].length}</span>
           </button>
         ))}
       </div>
@@ -302,6 +306,8 @@ export default function CoachPlanningPage() {
           <p role="status" className="coach-library-empty">
             Cargando…
           </p>
+        ) : isUnavailable(query) && !query.isError ? (
+          <QueryErrorNotice retry={() => void query.refetch()} pending={query.isFetching} />
         ) : query.isError ? (
           <p role="alert" className="coach-library-empty">
             No se pudo cargar esta lista.{' '}

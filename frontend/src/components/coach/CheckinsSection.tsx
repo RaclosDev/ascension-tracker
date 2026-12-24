@@ -29,6 +29,7 @@ import { ctrlEnter } from '@/utils/ctrlEnter';
 import { SavedReplies } from './SavedReplies';
 import { CheckinWeekDays } from './CheckinWeekDays';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { isUnavailable } from '@/lib/workout/api';
 import { useSessionDraft } from '../../hooks/useSessionDraft';
 import { useClientStatus } from '../../lib/coach/clientStatus';
 import { useIsMutating } from '@tanstack/react-query';
@@ -213,7 +214,7 @@ export function CheckinsSection({ link }: { link: CoachClient }) {
         <p role="status" className="coach-description">
           Cargando…
         </p>
-      ) : checkins.isError ? (
+      ) : checkins.isError || isUnavailable(checkins) ? (
         <QueryErrorNotice retry={() => void checkins.refetch()} pending={checkins.isFetching} />
       ) : (
         <section className="checkin-week" data-tour="checkin-card" aria-labelledby="checkin-now">
