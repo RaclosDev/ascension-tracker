@@ -13,6 +13,7 @@ vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { email: 'coach@test.example' } }),
 }));
 
+import toast from 'react-hot-toast';
 import api from '../api/client';
 import { NutritionPlanSection } from '../components/coach/NutritionPlanSection';
 import PlannedDishes from '../components/coach/PlannedDishes';
@@ -251,5 +252,7 @@ describe('Comidas pautadas', () => {
       expect.objectContaining({ product: 'Comida: Aceite de oliva', quantity: 10 }),
       expect.anything(),
     );
+    // One notice, whose «Deshacer» takes back both.
+    expect(toast.success).toHaveBeenCalledOnce();
   });
 });

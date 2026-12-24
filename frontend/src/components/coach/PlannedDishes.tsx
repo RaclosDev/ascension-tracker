@@ -1,4 +1,4 @@
-import { logFood } from '@/lib/nutrition/logFood';
+import { logFoods } from '@/lib/nutrition/logFood';
 import { Fragment, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Plus } from 'lucide-react';
@@ -75,10 +75,12 @@ export default function PlannedDishes({
   }
   const isDone = (k: number) => !!logged[`${date}:${k}`] || inDiary(k);
 
-  const log = (planned: PlannedMeal, slotIndex: number) => {
-    const { index, meal } = targetMeal(planned.slotName, slotIndex, meals);
-    logFood(
-      {
+  /** One notice and one «Deshacer», however many go at once. */
+  const log = (dishes: number[]) => {
+    const entries = dishes.map((k) => {
+      const planned = day[k];
+      const { index, meal } = targetMeal(planned.slotName, k, meals);
+      return {
         date,
         mealIndex: index,
         mealKey: meal?.mealKey,
@@ -88,11 +90,21 @@ export default function PlannedDishes({
         protein: planned.protein,
         carbs: planned.carbs,
         fat: planned.fat,
-      },
-      `${planned.name} registrado en ${meal?.name ?? 'tu diario'}`,
+      };
+    });
+    const what =
+      dishes.length === 1
+        ? `${day[dishes[0]].name} registrado`
+        : `${dishes.length} platos registrados`;
+    logFoods(
+      entries,
+      `${what} en ${meals[mealIndex]?.name ?? 'tu diario'}`,
       foodSaved(queryClient),
     );
-    setLogged((l) => ({ ...l, [`${date}:${slotIndex}`]: true }));
+    setLogged((l) => ({
+      ...l,
+      ...Object.fromEntries(dishes.map((k) => [`${date}:${k}`, true as const])),
+    }));
   };
 
   // Dishes of one slot go together; an «o bien» replaces them, so eating one option closes the meal.
@@ -115,7 +127,7 @@ export default function PlannedDishes({
         <Fragment key={slotName}>
           {slots.length > 1 && <li className="planned-slot">{slotName}</li>}
           {[...left, ...options].map((k) => (
-            <Dish key={k} planned={day[k]} onLog={() => log(day[k], k)} />
+            <Dish key={k} planned={day[k]} onLog={() => log([k])} />
           ))}
           {left.length > 1 && options.length === 0 && (
             <li>
@@ -123,7 +135,7 @@ export default function PlannedDishes({
                 type="button"
                 className="btn btn-secondary planned-all"
                 aria-label={`Registrar toda la comida (${left.length})`}
-                onClick={() => left.forEach((k) => log(day[k], k))}
+                onClick={() => log(left)}
               >
                 <Plus size={16} aria-hidden /> Añadir los {left.length}
               </button>
