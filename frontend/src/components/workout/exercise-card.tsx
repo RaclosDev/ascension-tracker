@@ -6,6 +6,7 @@ import { useExerciseMap } from '@/lib/workout/use-exercise-map';
 import { formatVariant, formatRestFriendly, setDone } from '@/lib/workout/format';
 import { haptics } from '@/lib/haptics';
 import { undoNotice } from '@/lib/undoNotice';
+import { isSwapped, withoutLoad } from '@/lib/workout/coachPlan';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { supersetActions } from '@/lib/workout/supersetGroups';
 import {
@@ -165,7 +166,10 @@ export const ExerciseCard = React.memo(function ExerciseCard({
 
   const settings = useWorkoutStore((s) => s.settings);
   const prescribed = useWorkoutStore((state) => !!state.active?.programDayId);
-  const coachNotes = useWorkoutStore((state) => state.active?.coachExerciseNotes?.[row?.id ?? '']);
+  const swapped = useWorkoutStore((state) => isSwapped(state.active, row));
+  const coachNotes = useWorkoutStore((state) =>
+    swapped ? undefined : state.active?.coachExerciseNotes?.[row?.id ?? ''],
+  );
   const restoreExercise = useWorkoutStore((s) => s.restoreExercise);
   const setSuperset = useWorkoutStore((s) => s.setSuperset);
   const superset = useWorkoutStore((s) => supersetActions(s.active?.exercises ?? [], index));
@@ -180,13 +184,14 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const coachName = useWorkoutStore((state) => state.active?.coachExerciseNames?.[row?.id ?? '']);
   const name = meta?.name ?? coachName ?? 'Ejercicio eliminado';
   const editingPast = useWorkoutStore((s) => Boolean(s.active?.editingId));
-  const coachProtocol = useWorkoutStore(
+  const plannedProtocol = useWorkoutStore(
     (state) => state.active?.coachExerciseProtocols?.[row?.id ?? ''],
   );
   // A coach's session asks for effort only when its exercise carries an RPE or RIR target: someone
   // trained without one does not get an effort column to fill in. Once saved the target is not here to
   // ask, so correcting one always offers the column.
-  const prescribedEffort = prescribed && (editingPast || /\b(RPE|RIR)\b/.test(coachProtocol ?? ''));
+  const prescribedEffort =
+    prescribed && (editingPast || /\b(RPE|RIR)\b/.test(plannedProtocol ?? ''));
   const showRpe =
     (settings?.showRpe ?? false) ||
     prescribedEffort ||
@@ -228,6 +233,12 @@ export const ExerciseCard = React.memo(function ExerciseCard({
   const plannedSets = useWorkoutStore(
     (state) => row?.sets.filter((set) => state.active?.coachSetPlan?.[set.id]).length ?? 0,
   );
+  // Counted in something else, nothing of the plan is left.
+  const coachProtocol = !swapped
+    ? plannedProtocol
+    : plannedSets
+      ? withoutLoad(plannedProtocol)
+      : undefined;
   const varies = useWorkoutStore(
     (state) => !!row?.sets.some((set) => state.active?.coachSetPlan?.[set.id]?.varies),
   );

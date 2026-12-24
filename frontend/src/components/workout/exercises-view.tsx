@@ -26,13 +26,18 @@ import { ExerciseVariantsTab } from './exercises/ExerciseVariantsTab';
 import { ExercisesLoadingSkeleton } from './exercises/ExercisesLoadingSkeleton';
 import { ExerciseDetailsModal } from './exercise-details-modal';
 import { TabAction } from './tab-action';
+import { QueryErrorNotice } from '../QueryErrorNotice';
 
 const NO_EXERCISES: Exercise[] = [];
 const NO_WORKOUTS: NonNullable<ReturnType<typeof useRecentWorkouts>['data']> = [];
 
 export default function ExercisesView() {
   // Empty lists kept stable while the queries load: `data = []` is a new array every render.
-  const { data: customExercises = NO_EXERCISES, isLoading } = useCustomExercises();
+  const own = useCustomExercises();
+  const { data: customExercises = NO_EXERCISES } = own;
+  // Failed once, the catalogue is shown without them: what is inside asks again as it appears, and going
+  // back to the skeleton would start it all over for ever.
+  const failed = own.data === undefined && own.errorUpdateCount > 0;
   const { data: recentWorkouts = NO_WORKOUTS } = useRecentWorkouts(180);
   const saveExerciseMutation = useSaveCustomExercise();
   const updateExerciseMutation = useUpdateCustomExercise();
@@ -137,7 +142,7 @@ export default function ExercisesView() {
     }
   };
 
-  if (isLoading) return <ExercisesLoadingSkeleton />;
+  if (own.isLoading && !failed) return <ExercisesLoadingSkeleton />;
 
   const startCreating = () => {
     setInitialVariantName(undefined);
@@ -151,6 +156,8 @@ export default function ExercisesView() {
           <Plus size={16} aria-hidden /> <span className="tab-action-label">Crear ejercicio</span>
         </button>
       </TabAction>
+
+      {failed && <QueryErrorNotice retry={() => void own.refetch()} pending={own.isFetching} />}
 
       <section className="card ex-panel">
         <ExerciseFilterBar

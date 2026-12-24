@@ -128,6 +128,8 @@ export interface ActiveWorkout {
   programPlan?: ProgramPlanItem[];
   coachSetTargets?: Record<string, string>;
   coachExerciseNotes?: Record<string, string>;
+  /** Which exercise each row was planned with: changed for another, its kilos and its note are not of that one. */
+  coachExerciseIds?: Record<string, string>;
   /** The coach's protocol line per exercise, as the coach wrote it. */
   coachExerciseProtocols?: Record<string, string>;
   /** What the coach called each exercise, for one that is no longer in the catalogue. */

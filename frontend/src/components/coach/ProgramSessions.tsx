@@ -21,6 +21,7 @@ import { Select } from '@/components/ui/select';
 import { who } from '@/lib/coach/who';
 import { QueryErrorNotice } from '@/components/QueryErrorNotice';
 import { isUnavailable } from '@/lib/workout/api';
+import { useWrittenBox } from '@/hooks/use-written-box';
 
 const STATUS_COLORS: Record<SessionStatus, string> = {
   DONE: 'var(--color-success)',
@@ -232,20 +233,19 @@ export function CommentBox({
   saved: string | null;
   contexts?: { name: string; sets: number }[];
 }) {
-  const [text, setText] = useState(saved ?? '');
   const [context, setContext] = useState('');
   const [setNumber, setSetNumber] = useState('');
   const { save, last } = useSaveComment(linkId, assignmentId, workoutId);
-  const sending = last?.status === 'pending';
-  const trimmed = text.trim();
-
-  const send = (value: string | null, done: string) =>
+  // The same draft as the box of the day: it is one comment, wherever it is written from.
+  const box = useWrittenBox(`comment:${workoutId}:${linkId}`, saved ?? '', last, (value) =>
     save(value, {
-      onSuccess: () => {
-        if (value == null) setText('');
-        toast.success(done);
-      },
-    });
+      onSuccess: () => toast.success(value == null ? 'Comentario borrado' : 'Comentario guardado'),
+    }),
+  );
+  const { sending, send } = box;
+  const text = box.draft ?? box.saved;
+  const setText = (next: string) => box.setDraft(next === box.saved ? null : next);
+  const trimmed = text.trim();
 
   return (
     <div className="wr-comment md:col-span-2 flex flex-col gap-2">
@@ -312,7 +312,7 @@ export function CommentBox({
           type="button"
           className="btn btn-primary"
           disabled={sending || !trimmed || trimmed === (saved ?? '')}
-          onClick={() => send(trimmed, 'Comentario guardado')}
+          onClick={() => send(trimmed)}
         >
           Guardar comentario
         </button>
@@ -321,7 +321,7 @@ export function CommentBox({
             type="button"
             className="btn btn-secondary"
             disabled={sending}
-            onClick={() => send(null, 'Comentario borrado')}
+            onClick={() => send(null)}
           >
             Borrar
           </button>
