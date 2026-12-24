@@ -147,3 +147,21 @@ it('a server that does not know the steps yet still saves the rest', async () =>
     expect(screen.getByRole('button', { name: 'Guardar macros' })).toBeDisabled(),
   );
 });
+
+it('the own step goal can still be taken away while a coach sets what is eaten', async () => {
+  server.stepGoal = 8000;
+  const day = { kcal: 2200, protein: 160, carbs: 220, fat: 75 };
+  const plan = { id: 'p', coach: {}, training: day, rest: day, notes: null, meals: [] };
+  const get = vi.mocked(api.get).getMockImplementation()!;
+  vi.mocked(api.get).mockImplementation(async (url, ...rest) => {
+    if (url === '/coaching/nutrition-plan') return { data: plan };
+    if (url.startsWith('/weights')) return { data: { currentWeight: 80 } };
+    return get(url, ...rest);
+  });
+  open('plan');
+  const steps = await screen.findByLabelText('Pasos diarios');
+  expect(steps).toHaveValue('8.000');
+  fireEvent.change(steps, { target: { value: '' } });
+  await save('Guardar cambios');
+  expect(api.put).toHaveBeenCalledWith('/settings', { stepGoal: 0 });
+});

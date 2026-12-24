@@ -57,9 +57,17 @@ export const ExerciseCardItem = React.memo(function ExerciseCardItem({
       }
     }
 
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      toggleMenu();
+      menuRef.current?.querySelector('button')?.focus();
+    }
+
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
     };
   }, [isMenuOpen, toggleMenu]);
 

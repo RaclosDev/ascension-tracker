@@ -75,6 +75,8 @@ export function resetFailedChunks(): void {
 
 export function lazyWithRetry<P extends object>(
   factory: Loader<{ default: ComponentType<P> }>,
+  /** Part of a screen in use, such as the camera: reloading by itself would lose what is around it. */
+  { piece = false } = {},
 ): ComponentType<P> {
   const load = async () => {
     const sessionKey = 'ascension_chunk_reload_lock';
@@ -93,7 +95,12 @@ export function lazyWithRetry<P extends object>(
       return component;
     } catch (error: unknown) {
       // Without a network a reload gets nothing new and would lose what is open: the screen says so.
-      if (isChunkLoadError(error) && (await serverReachable()) && claimChunkReload(sessionKey)) {
+      if (
+        !piece &&
+        isChunkLoadError(error) &&
+        (await serverReachable()) &&
+        claimChunkReload(sessionKey)
+      ) {
         // Never delete all Cache Storage entries here: that includes Workbox's
         // precache and can destroy the only offline app shell.
         window.location.reload();

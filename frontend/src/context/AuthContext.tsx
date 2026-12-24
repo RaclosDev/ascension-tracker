@@ -22,14 +22,18 @@ import api, {
   logoutSession,
   closeAllSessions,
   invalidateAuthSession,
+  joinNewSession,
 } from '../api/client';
 import { switchWorkoutAccount, getWorkoutAccount } from '@/lib/workout/account';
 import { registerLegacyWorkoutOwner } from '@/lib/workout/storage';
 import {
   acceptRedirectSignIn,
   clearSessionLogoutPending,
+  holdSessionLogout,
   isSessionLogoutPending,
+  LOGOUT_KEY,
   markSessionLogoutPending,
+  releaseSessionLogout,
 } from '@/auth/sessionBoundary';
 import { clearIdempotencyIntents } from '@/api/idempotency';
 import { forgetLastSeen, opensOnLastSeen, restoreLastSeen } from '@/lib/lastSeen';
@@ -469,7 +473,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.clear();
       void forgetLastSeen();
       if (event instanceof CustomEvent && event.detail?.reason === 'logout') {
-        markSessionLogoutPending();
+        holdSessionLogout();
         void beginSessionCleanup();
       } else {
         // It may arrive while the app is still opening, and that start steps aside when it does.
@@ -478,10 +482,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('token_refresh', handleTokenRefresh);
     window.addEventListener('auth_failed', handleAuthFailed);
+    // Only an explicit sign-in lifts the mark of the logout, and it is the new session that is taken.
+    const joinSignIn = async () => {
+      await cleanupInFlight.current?.catch(() => undefined);
+      releaseSessionLogout();
+      await joinNewSession().catch(() => undefined);
+    };
     const handleStorage = (event: StorageEvent) => {
-      if (event.key === 'ascension_logout_pending' && isSessionLogoutPending()) {
+      if (DEMO || event.key !== LOGOUT_KEY) return;
+      if (event.newValue === null) void joinSignIn();
+      else if (isSessionLogoutPending())
         handleAuthFailed(new CustomEvent('auth_failed', { detail: { reason: 'logout' } }));
-      }
     };
     window.addEventListener('storage', handleStorage);
     return () => {

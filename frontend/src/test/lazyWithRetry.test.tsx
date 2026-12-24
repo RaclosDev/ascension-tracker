@@ -122,6 +122,33 @@ describe('lazyWithRetry and Deployment Resilience', () => {
     ).toBe(true);
   });
 
+  it('offers the new version instead of reloading when a piece of the screen is missing', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Camera = lazyWithRetry(
+      () =>
+        Promise.reject<{ default: () => null }>(
+          new Error('Failed to fetch dynamically imported module'),
+        ),
+      { piece: true },
+    );
+    render(
+      <>
+        <input defaultValue="Arroz" />
+        <ErrorBoundary piece>
+          <Suspense fallback="Loading">
+            <Camera />
+          </Suspense>
+        </ErrorBoundary>
+      </>,
+    );
+
+    expect(await screen.findByText('Hay una versión nueva')).toBeDefined();
+    expect(screen.getByDisplayValue('Arroz')).toBeDefined();
+    expect(reloadMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Recargar' }));
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+  });
+
   it('reloads when factory resolves with missing default export', async () => {
     const invalidFactory = vi.fn().mockResolvedValue({});
     const LazyComp = lazyWithRetry(invalidFactory);

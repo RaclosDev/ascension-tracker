@@ -6,6 +6,8 @@ import { useSessionDraft } from '../hooks/useSessionDraft';
 import { CoachPageHeader } from '../components/coach/CoachWorkspace';
 import { DraftNote } from '../components/coach/DraftNote';
 import { apiErrorMessage } from '../lib/coach/api';
+import { QueryErrorNotice } from '../components/QueryErrorNotice';
+import { isUnavailable } from '../lib/workout/api';
 import { confirmAction } from '../lib/confirmation';
 import {
   ingredientLines,
@@ -98,6 +100,9 @@ export default function CoachRecipesPage() {
         <p role="status" className="state-loading">
           Cargando…
         </p>
+      )}
+      {id && !recipes.isError && isUnavailable(recipes) && (
+        <QueryErrorNotice retry={() => void recipes.refetch()} pending={recipes.isFetching} />
       )}
       {id && recipes.isError && (
         <p role="alert">{apiErrorMessage(recipes.error, 'No se pudo cargar la receta.')}</p>

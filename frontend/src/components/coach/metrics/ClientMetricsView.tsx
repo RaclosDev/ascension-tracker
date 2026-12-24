@@ -287,7 +287,7 @@ function WeightCard({ link, href }: { link: CoachClient; href: string }) {
       aria-busy={dashboard.isLoading || entries.isLoading || undefined}
     >
       <CardHead icon={<Scale size={17} aria-hidden />} title="Peso" href={href} />
-      <QueryState isLoading={dashboard.isLoading} isError={dashboard.isError} />
+      <QueryState of={[dashboard]} />
       {entries.data?.length === 0 && <p className="metrics-empty">Aún no se ha pesado.</p>}
       {d && !!entries.data?.length && (
         <div className="metrics-weight-body">
@@ -429,7 +429,7 @@ function StepsCard({ link, href }: { link: CoachClient; href: string }) {
   return (
     <section className="card metrics-card">
       <CardHead icon={<Footprints size={17} aria-hidden />} title="Pasos" href={href} />
-      <QueryState isLoading={query.isLoading} isError={query.isError} />
+      <QueryState of={[query]} />
       {query.data && !latest && (
         <p className="metrics-empty">
           {query.data.length ? 'Aún sin días completos.' : 'Sin pasos registrados.'}
@@ -490,7 +490,7 @@ function LoggingCard({ linkId }: { linkId: string }) {
   return (
     <section className="card metrics-card">
       <CardHead icon={<CalendarCheck size={17} aria-hidden />} title="Constancia" />
-      <QueryState isLoading={query.isLoading} isError={query.isError} />
+      <QueryState of={[query]} />
       {d && (
         <>
           <p className="metrics-figure">
@@ -536,7 +536,7 @@ function PhotosCard({ linkId }: { linkId: string }) {
   return (
     <section className="card metrics-card">
       <CardHead icon={<Camera size={17} aria-hidden />} title="Fotos de progreso" />
-      <QueryState isLoading={query.isLoading} isError={query.isError} />
+      <QueryState of={[query]} />
       {query.data && !photos.length && <p className="metrics-empty">Todavía no ha subido fotos.</p>}
       {photos.length > 0 && <PhotoGallery photos={photos} />}
     </section>

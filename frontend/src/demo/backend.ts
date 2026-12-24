@@ -450,7 +450,7 @@ async function route(
     throw new HttpError(403, 'No disponible en la demo.');
   }
   if (a === 'food-external') throw new HttpError(404, 'Producto no encontrado en la demo.');
-  if (a === 'contact-requests') return '';
+  if (a === 'contact-requests') throw new HttpError(403, 'En la demo no se envían mensajes.');
 
   if (a === 'weights' || a === 'steps') {
     const values = a === 'weights' ? weights : steps;

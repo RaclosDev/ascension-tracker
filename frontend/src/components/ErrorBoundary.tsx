@@ -20,6 +20,8 @@ interface Props {
 interface State {
   hasError: boolean;
   error?: Error;
+  /** The server answers and yet the code is not there: a newer version replaced it. */
+  outdated?: boolean;
 }
 
 class ErrorBoundary extends Component<Props, State> {
@@ -51,13 +53,14 @@ class ErrorBoundary extends Component<Props, State> {
     window.removeEventListener('online', this.retryChunk);
     clearChunkReloadLocks();
     resetFailedChunks();
-    this.setState({ hasError: false, error: undefined });
+    this.setState({ hasError: false, error: undefined, outdated: false });
   };
 
   /** Only a server that answers can have a new version: without a network a reload loses what is open. */
   async reloadForNewVersion() {
-    if ((await serverReachable()) && claimChunkReload('ascension_eb_reload_lock'))
-      window.location.reload();
+    if (!(await serverReachable())) return;
+    if (this.props.piece) this.setState({ outdated: true });
+    else if (claimChunkReload('ascension_eb_reload_lock')) window.location.reload();
   }
 
   /** The network is back: a screen that only lacked its code opens by itself. */
@@ -70,6 +73,22 @@ class ErrorBoundary extends Component<Props, State> {
       const isChunkOrMimeError = isChunkLoadError(this.state.error);
 
       const alone = this.props.resetKey === undefined && !this.props.piece;
+
+      if (isChunkOrMimeError && this.state.outdated) {
+        return (
+          <section className="card chunk-missing" role="alert">
+            <h2>Hay una versión nueva</h2>
+            <p>Recarga la app para abrir esto.</p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => window.location.reload()}
+            >
+              Recargar
+            </button>
+          </section>
+        );
+      }
 
       if (isChunkOrMimeError) {
         // Not a new version: this screen's code is not on the device and the network did not bring it.

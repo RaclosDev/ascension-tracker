@@ -48,6 +48,7 @@ export function lossPlan({
   sex,
   heightCm,
   stepsPct,
+  steps,
   coached,
 }: {
   weightKg: number;
@@ -58,6 +59,8 @@ export function lossPlan({
   sex: 'M' | 'F';
   heightCm: number;
   stepsPct: number;
+  /** The daily steps asked for, instead of a share: they stay when the deadline changes. */
+  steps?: number | null;
   /** What is eaten is the coach's figure: only the goal and the pace are looked at. */
   coached: boolean;
 }): { plan: LossPlan } | { blocked: PlanNotice } {
@@ -92,12 +95,13 @@ export function lossPlan({
     };
   }
 
+  const asked =
+    steps == null
+      ? stepsPct / 100
+      : Math.min(1, calcStepsKcal(weightKg, steps) / dailyDeficitNeeded);
   const share = coached
-    ? stepsPct / 100
-    : Math.min(
-        mostWalked / dailyDeficitNeeded,
-        Math.max(stepsPct / 100, 1 - mostDiet / dailyDeficitNeeded),
-      );
+    ? asked
+    : Math.min(mostWalked / dailyDeficitNeeded, Math.max(asked, 1 - mostDiet / dailyDeficitNeeded));
   const stepsKcal = dailyDeficitNeeded * share;
   const dietDeficit = dailyDeficitNeeded - stepsKcal;
   const dailyIntake = tdee - dietDeficit;

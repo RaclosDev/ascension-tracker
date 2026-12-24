@@ -9,6 +9,7 @@ import {
   useResetClientCheckinTemplate,
 } from '../../lib/coach/checkins';
 import { QueryErrorNotice } from '../QueryErrorNotice';
+import { isUnavailable } from '@/lib/workout/api';
 import { who } from '@/lib/coach/who';
 
 const MAX_QUESTIONS = 10;
@@ -30,7 +31,7 @@ export function CheckinTemplateEditor({ linkId }: { linkId?: string }) {
         {linkId ? `Solo para este ${who.one}` : `Las mismas para todos tus ${who.many}`}
       </p>
       {template.isLoading && <p className="state-loading">Cargando…</p>}
-      {template.isError && (
+      {(template.isError || isUnavailable(template)) && (
         <QueryErrorNotice retry={() => void template.refetch()} pending={template.isFetching} />
       )}
       {template.data && (

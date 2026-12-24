@@ -9,7 +9,6 @@ interface AiFoodModalProps {
   setAiQuery: (query: string) => void;
   isListening: boolean;
   toggleListening: (query: string) => void;
-  stopListening: () => void;
   handleAiSubmit: (e: React.FormEvent) => void;
   pendingAiCount: number;
 }
@@ -21,7 +20,6 @@ export default function AiFoodModal({
   setAiQuery,
   isListening,
   toggleListening,
-  stopListening,
   handleAiSubmit,
   pendingAiCount,
 }: AiFoodModalProps) {
@@ -30,10 +28,7 @@ export default function AiFoodModal({
   return (
     <FoodSheet
       title="Describir alimento"
-      onClose={() => {
-        stopListening();
-        onClose();
-      }}
+      onClose={onClose}
       onSubmit={(e) => {
         e.preventDefault();
         handleAiSubmit(e);

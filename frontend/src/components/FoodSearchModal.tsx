@@ -23,7 +23,7 @@ import { useExternalFoodSearch } from '../hooks/food/useExternalFoodSearch';
 import { AiFoodAssistantView } from './food/AiFoodAssistantView';
 import { useFoodSelection } from '../hooks/food/useFoodSelection';
 import { Select } from '@/components/ui/select';
-const BarcodeScanner = lazyWithRetry(() => import('./BarcodeScanner'));
+const BarcodeScanner = lazyWithRetry(() => import('./BarcodeScanner'), { piece: true });
 import ManualFoodForm from './food/ManualFoodForm';
 import { QuickKcalForm } from './food/QuickKcalForm';
 import { FoodPortionEditor } from './food/FoodPortionEditor';
@@ -35,6 +35,7 @@ import { FoodLog, Meal } from '../types/api';
 
 /** The day's meals while the user's own are not known. */
 const MEALS = ['Desayuno', 'Comida', 'Cena', 'Snacks / Otros'];
+const BLANK_FOOD = { name: '', brand: '', kcal: '', protein: '', carbs: '', fat: '' };
 
 export default function FoodSearchModal({
   isOpen,
@@ -106,6 +107,7 @@ export default function FoodSearchModal({
     (meals.length ? null : MEALS[displayedMealIndex]) ||
     `Comida ${displayedMealIndex + 1}`;
   const [ocrLoading, setOcrLoading] = useState(false);
+  const labelRequest = useRef<AbortController | null>(null);
   const dishPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   const {
@@ -127,10 +129,11 @@ export default function FoodSearchModal({
     setLookingUpCode(false);
   };
 
-  const { isListening, toggleListening, stopListening } = useSpeechToText({
-    onTranscript: handleQueryChange,
-    lang: 'es-ES',
-  });
+  const { isListening, toggleListening, stopListening, cancelListening, corrected } =
+    useSpeechToText({
+      onTranscript: handleQueryChange,
+      lang: 'es-ES',
+    });
 
   const {
     selectedImage,
@@ -155,9 +158,9 @@ export default function FoodSearchModal({
 
   useEffect(() => {
     if (!isOpen && isListening) {
-      stopListening();
+      cancelListening();
     }
-  }, [isOpen, isListening, stopListening]);
+  }, [isOpen, isListening, cancelListening]);
 
   useEffect(() => {
     if (mealIndex !== undefined && mealIndex !== null) {
@@ -166,14 +169,7 @@ export default function FoodSearchModal({
     }
   }, [mealIndex]);
 
-  const [manualForm, setManualForm] = useState({
-    name: '',
-    brand: '',
-    kcal: '',
-    protein: '',
-    carbs: '',
-    fat: '',
-  });
+  const [manualForm, setManualForm] = useState(BLANK_FOOD);
 
   const updateManualForm = (field: string, value: string) =>
     setManualForm((previous) => updateManualFoodForm(previous, field, value));
@@ -193,7 +189,7 @@ export default function FoodSearchModal({
       setActiveOverlay('none');
       setSelectedMealIndex(mealIndex !== undefined && mealIndex !== null ? mealIndex : 0);
       syncMealIdentity();
-      setManualForm({ name: '', brand: '', kcal: '', protein: '', carbs: '', fat: '' });
+      setManualForm(BLANK_FOOD);
     }
   }, [isOpen, mealIndex, setSelectedProduct, setQuantity, setSelectedImage, fileInputRef]);
 
@@ -201,50 +197,68 @@ export default function FoodSearchModal({
 
   // «Detectar automáticamente» solo la entiende la IA: fuera de ella hace falta una comida.
   const closeOverlay = () => {
+    cancelListening();
+    labelRequest.current?.abort();
+    // What is on its way comes back if it fails.
+    if (!aiSubmitting) setSelectedImage(null);
     setActiveOverlay('none');
     if (selectedMealIndex === -1) selectMeal(mealIndex ?? 0);
+  };
+
+  /** A food to write down, with nothing left from another one. */
+  const openManual = (known: Partial<typeof BLANK_FOOD> = {}) => {
+    setManualForm({ ...BLANK_FOOD, ...known });
+    setQuantity(100);
+    setActiveOverlay('manual');
   };
 
   const handleOcrUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    e.target.value = '';
+    labelRequest.current?.abort();
+    const request = new AbortController();
+    labelRequest.current = request;
     setOcrLoading(true);
-    setActiveOverlay('manual');
+    openManual();
     toast('Analizando la etiqueta con IA… (puedes ir poniendo el nombre)', { duration: 4000 });
 
     try {
       const image = await shrinkAiImage(file);
-      if (!image) return;
+      if (!image || request.signal.aborted) return;
       const formData = new FormData();
       formData.append('image', image, file.name);
 
       const res = await api.post('/nutrition/ai/ocr', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
         timeout: 45000,
+        signal: request.signal,
       });
+      if (request.signal.aborted) return;
       const data = res.data;
+      const read = (value: number | null | undefined) => (value == null ? '' : String(value));
 
       setManualForm((prev) => ({
         ...prev,
         name: prev.name || data.name || '',
         brand: prev.brand || data.brand || '',
-        kcal: data.kcalPer100g ? data.kcalPer100g.toString() : prev.kcal,
-        protein: data.proteinPer100g ? data.proteinPer100g.toString() : prev.protein,
-        carbs: data.carbsPer100g ? data.carbsPer100g.toString() : prev.carbs,
-        fat: data.fatPer100g ? data.fatPer100g.toString() : prev.fat,
+        kcal: read(data.kcalPer100g),
+        protein: read(data.proteinPer100g),
+        carbs: read(data.carbsPer100g),
+        fat: read(data.fatPer100g),
       }));
 
       toast.success('¡Macros extraídos correctamente!');
     } catch (err: unknown) {
+      if (request.signal.aborted) return;
       console.error(
         'Error al analizar etiqueta OCR:',
         err instanceof Error ? err.message : String(err),
       );
       toast.error(apiErrorMessage(err, 'No se ha podido leer la etiqueta'));
     } finally {
-      setOcrLoading(false);
-      e.target.value = '';
+      if (labelRequest.current === request) setOcrLoading(false);
     }
   };
 
@@ -268,19 +282,18 @@ export default function FoodSearchModal({
           // Without a name nothing can be told apart from another food: the user names it.
           if (!offName) {
             const nutriments = (data.product.nutriments || {}) as Record<string, unknown>;
-            const per100 = (key: string) =>
-              Number(nutriments[`${key}_100g`] ?? nutriments[key] ?? 0) || 0;
-            const text = (value: number) => (value > 0 ? String(value) : '');
+            const text = (value: unknown) =>
+              value == null || value === '' || !(Number(value) >= 0) ? '' : String(Number(value));
+            const kcal = getSanitizedKcal(nutriments);
+            const per100 = (key: string) => text(nutriments[`${key}_100g`] ?? nutriments[key]);
             setOffResults([]);
-            setManualForm({
-              name: '',
+            openManual({
               brand: offBrand,
-              kcal: text(getSanitizedKcal(nutriments)),
-              protein: text(per100('proteins')),
-              carbs: text(per100('carbohydrates')),
-              fat: text(per100('fat')),
+              kcal: kcal > 0 ? String(kcal) : '',
+              protein: per100('proteins'),
+              carbs: per100('carbohydrates'),
+              fat: per100('fat'),
             });
-            setActiveOverlay('manual');
             toast(
               `El producto ${decodedText} no tiene nombre en Open Food Facts. Ponle uno para guardarlo.`,
             );
@@ -469,7 +482,10 @@ export default function FoodSearchModal({
             {mealSelect(true)}
             <AiFoodAssistantView
               query={query}
-              setQuery={handleQueryChange}
+              setQuery={(text) => {
+                corrected(text);
+                handleQueryChange(text);
+              }}
               selectedImage={selectedImage}
               setSelectedImage={setSelectedImage}
               fileInputRef={fileInputRef}
@@ -593,10 +609,7 @@ export default function FoodSearchModal({
                   : undefined
               }
               onOpenQuick={onCustomAdd ? undefined : () => setActiveOverlay('quick')}
-              onOpenManual={() => {
-                setManualForm((prev) => ({ ...prev, name: query }));
-                setActiveOverlay('manual');
-              }}
+              onOpenManual={() => openManual({ name: query })}
             />
           </div>
         )}

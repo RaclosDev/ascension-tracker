@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { esNumber } from '../../utils/formatNumber';
+import { isUnavailable } from '@/lib/workout/api';
+import { QueryErrorNotice } from '../QueryErrorNotice';
 
 const numFmt = esNumber(1);
 export const num = (value: number | null | undefined, unit = '') =>
@@ -35,8 +37,19 @@ export function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function QueryState({ isLoading, isError }: { isLoading: boolean; isError: boolean }) {
-  if (isLoading) return <p className="state-loading">Cargando…</p>;
-  if (isError) return <p role="alert">No se pudieron cargar estos datos.</p>;
+interface Asked {
+  data: unknown;
+  isLoading: boolean;
+  isError: boolean;
+  fetchStatus: string;
+}
+
+export function QueryState({ of, loading = true }: { of: Asked[]; loading?: boolean }) {
+  if (loading && of.some((query) => query.isLoading))
+    return <p className="state-loading">Cargando…</p>;
+  if (of.some((query) => query.isError))
+    return <p role="alert">No se pudieron cargar estos datos.</p>;
+  // Paused for lack of network they neither load nor fail, and the box was left blank.
+  if (of.some(isUnavailable)) return <QueryErrorNotice retry={() => undefined} pending />;
   return null;
 }

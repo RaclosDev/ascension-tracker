@@ -6,6 +6,7 @@ import { useLocalToday } from './use-local-today';
 const LIVE_KEYS = new Set([
   'weights',
   'dashboard',
+  'settings',
   'trackingWeeks',
   'nutritionData',
   'nutrition',

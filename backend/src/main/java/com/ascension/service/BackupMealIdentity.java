@@ -1,16 +1,21 @@
 package com.ascension.service;
 
 import com.ascension.dto.UserDataExportDTO;
+import com.ascension.dto.FoodLogDTO;
 import com.ascension.dto.MealDTO;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 final class BackupMealIdentity {
     private BackupMealIdentity() { }
 
-    static void prepare(String email, UserDataExportDTO backup, List<com.ascension.model.Meal> existingMeals) {
+    /** Gives every meal and food its key; answers the foods that came without one. */
+    static Set<FoodLogDTO> prepare(String email, UserDataExportDTO backup, List<com.ascension.model.Meal> existingMeals) {
         List<MealDTO> meals = backup.getMeals() == null ? List.of() : backup.getMeals().stream()
                 .sorted(Comparator.comparing(MealDTO::getSortOrder, Comparator.nullsLast(Integer::compareTo)))
                 .toList();
@@ -23,9 +28,11 @@ final class BackupMealIdentity {
                 meal.setMealKey(retainedKey);
             }
         }
-        if (backup.getFoodLogs() == null) return;
+        Set<FoodLogDTO> keyless = Collections.newSetFromMap(new IdentityHashMap<>());
+        if (backup.getFoodLogs() == null) return keyless;
         for (var log : backup.getFoodLogs()) {
             if (log.getMealKey() != null) continue;
+            keyless.add(log);
             int index = log.getMealIndex() == null ? -1 : log.getMealIndex();
             if (index >= 0 && index < meals.size()) {
                 MealDTO meal = meals.get(index);
@@ -38,6 +45,7 @@ final class BackupMealIdentity {
                 log.setMealIcon("🍽️");
             }
         }
+        return keyless;
     }
 
     private static String key(String value) {

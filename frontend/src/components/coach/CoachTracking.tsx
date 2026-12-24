@@ -74,12 +74,11 @@ export function CoachTracking({
   );
   const today = format(new Date(), 'yyyy-MM-dd');
   const currentMonday = getMondayStr();
-  const loading = (weights && w.isLoading) || (steps && s.isLoading) || (calories && k.isLoading);
-  const failed = (weights && w.isError) || (steps && s.isError) || (calories && k.isError);
+  const asked = [...(weights ? [w] : []), ...(steps ? [s] : []), ...(calories ? [k] : [])];
 
   return (
     <div className="calendar-container coach-tracking">
-      <QueryState isLoading={loading} isError={failed} />
+      <QueryState of={asked} />
       {weeks.slice(0, shown).map((week) => (
         <section
           key={week.weekStart}
@@ -146,7 +145,7 @@ export function CoachTracking({
           </div>
         </section>
       ))}
-      {!loading && !failed && weeks.length === 0 && (
+      {asked.every((query) => query.data !== undefined) && weeks.length === 0 && (
         <div className="day-empty">
           <Scale size={28} strokeWidth={1.5} aria-hidden />
           <p>Sin registros todavía</p>

@@ -1,10 +1,11 @@
 import { askField } from '@/utils/askField';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Recipe, SavedFood } from '../../types/api';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { apiErrorMessage } from '../../lib/coach/api';
 import { recipesWithFood } from '../../lib/nutrition/recipesWithFood';
+import { useKept } from '../useSessionDraft';
 import { offerNotice } from '../../lib/undoNotice';
 import { parseNumber } from '../../utils/nutritionCalculators';
 import { foodProblem, kcalFromMacros, updateManualFoodForm } from '../../utils/manualFoodForm';
@@ -33,6 +34,26 @@ async function updateRecipes(before: SavedFood, after: SavedFood, refresh: () =>
   refresh();
 }
 
+const BLANK_RECIPE = {
+  name: '',
+  description: '',
+  protein: '',
+  carbs: '',
+  fat: '',
+  kcal: '',
+  servings: 1,
+};
+type UnsavedRecipe = { id: string | null; form: typeof BLANK_RECIPE };
+const isUnsavedRecipe = (value: unknown): value is UnsavedRecipe => {
+  const form = (value as UnsavedRecipe | null)?.form;
+  return (
+    !!form &&
+    typeof form.name === 'string' &&
+    typeof form.description === 'string' &&
+    'id' in (value as object)
+  );
+};
+
 export function useFoodForms(fetchData: () => void, recipes: Recipe[] = []) {
   /** The food being edited, as it was. */
   const before = useRef<SavedFood | null>(null);
@@ -46,22 +67,25 @@ export function useFoodForms(fetchData: () => void, recipes: Recipe[] = []) {
     servingSize: '',
     servingLabel: '',
   });
-  const [recipeForm, setRecipeForm] = useState({
-    name: '',
-    description: '',
-    protein: '',
-    carbs: '',
-    fat: '',
-    kcal: '',
-    servings: 1,
-  });
+  // A recipe half written outlives an expired session or a reload, until it is saved or left behind.
+  const { read: readRecipe, keep } = useKept('recipe', isUnsavedRecipe);
+  const keepRecipe = useRef(keep);
+  const [unsavedRecipe] = useState(readRecipe);
+  const [recipeForm, setRecipeForm] = useState(unsavedRecipe?.form ?? BLANK_RECIPE);
+  const [recipeTouched, setRecipeTouched] = useState(!!unsavedRecipe);
 
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [isFoodFormOpen, setIsFoodFormOpen] = useState(false);
-  const [isRecipeFormOpen, setIsRecipeFormOpen] = useState(false);
+  const [isRecipeFormOpen, setIsRecipeFormOpen] = useState(!!unsavedRecipe);
   const [editingFoodId, setEditingFoodId] = useState<string | null>(null);
-  const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
+  const [editingRecipeId, setEditingRecipeId] = useState<string | null>(unsavedRecipe?.id ?? null);
+  useEffect(() => {
+    if (!recipeTouched) keepRecipe.current(null);
+    // With an amount emptied to type another, the figures of that ingredient could not be worked out again.
+    else if (!/"quantity":(0|null)\b(?!\.)/.test(recipeForm.description))
+      keepRecipe.current({ id: editingRecipeId, form: recipeForm });
+  }, [recipeTouched, recipeForm, editingRecipeId]);
 
   const toFormVal = (val: string | number | null | undefined) =>
     val !== null && val !== undefined ? val : '';
@@ -72,12 +96,14 @@ export function useFoodForms(fetchData: () => void, recipes: Recipe[] = []) {
   const updateRecipeForm = (
     field: Exclude<keyof typeof recipeForm, 'servings'> | Partial<typeof recipeForm>,
     value?: string | null,
-  ) =>
+  ) => {
+    setRecipeTouched(true);
     setRecipeForm((prev) =>
       typeof field === 'object'
         ? { ...prev, ...field }
         : updateManualFoodForm(prev, field, value ?? ''),
     );
+  };
 
   const handleAddSavedFood = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -256,15 +282,8 @@ export function useFoodForms(fetchData: () => void, recipes: Recipe[] = []) {
 
   /** Cierra y olvida la receta: si no, la siguiente que se escribiera pisaría la que se editaba. */
   const closeRecipeForm = () => {
-    setRecipeForm({
-      name: '',
-      description: '',
-      protein: '',
-      carbs: '',
-      fat: '',
-      kcal: '',
-      servings: 1,
-    });
+    setRecipeForm(BLANK_RECIPE);
+    setRecipeTouched(false);
     setEditingRecipeId(null);
     setIsRecipeFormOpen(false);
   };
@@ -273,6 +292,7 @@ export function useFoodForms(fetchData: () => void, recipes: Recipe[] = []) {
     foodForm,
     setFoodForm,
     recipeForm,
+    recipeTouched,
     setRecipeForm,
     isFoodFormOpen,
     setIsFoodFormOpen,

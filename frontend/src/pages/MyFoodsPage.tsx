@@ -47,7 +47,9 @@ import { nutritionDayQuery } from '../lib/queries';
 import { formatNumber } from '../utils/formatNumber';
 import '../styles/athlete-workout.css';
 import '../styles/my-foods.css';
-const BarcodeScanner = lazyWithRetry(() => import('../components/BarcodeScanner'));
+const BarcodeScanner = lazyWithRetry(() => import('../components/BarcodeScanner'), {
+  piece: true,
+});
 const FoodSearchModal = lazyWithRetry(foodSearch);
 
 function SectionHead({
@@ -378,6 +380,7 @@ export default function MyFoodsPage() {
         isOpen={forms.isRecipeFormOpen}
         onClose={forms.closeRecipeForm}
         recipeForm={forms.recipeForm}
+        touched={forms.recipeTouched}
         updateRecipeForm={forms.updateRecipeForm}
         handleAddRecipe={forms.handleAddRecipe}
         saving={forms.saving}
@@ -420,12 +423,14 @@ export default function MyFoodsPage() {
 
       <AiFoodModal
         isOpen={ai.isAiModalOpen}
-        onClose={() => ai.setIsAiModalOpen(false)}
+        onClose={() => {
+          ai.cancelListening();
+          ai.setIsAiModalOpen(false);
+        }}
         aiQuery={ai.aiQuery}
         setAiQuery={ai.setAiQuery}
         isListening={ai.isListening}
         toggleListening={ai.toggleListening}
-        stopListening={ai.stopListening}
         handleAiSubmit={ai.handleAiSubmit}
         pendingAiCount={ai.pendingAiCount}
       />

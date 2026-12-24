@@ -1060,8 +1060,13 @@ input[type='number']::-webkit-outer-spin-button {
   pointer-events: none;
 }
 
+.workout-sheet:focus {
+  outline: none;
+}
+
 .live-session-minimize-btn {
   display: flex;
+  padding: 0.45rem 0.85rem;
 }
 
 @media (max-width: 768px) {
@@ -2604,9 +2609,10 @@ textarea,
 /* Mobile-specific exercise card tweaks */
 @media (max-width: 639px) {
   .set-input {
-    font-size: 1rem;
+    /* With large text the figure still has to fit in its box: «72,5». */
+    font-size: min(1rem, 24px);
     min-height: 44px;
-    padding: 0.5rem 0.25rem;
+    padding: 0.5rem 4px;
   }
   .set-check-btn {
     width: 44px;
@@ -3266,7 +3272,8 @@ html:has(.demo-banner) {
   white-space: nowrap;
   background: #facc15;
   color: #111;
-  font-size: 0.875rem;
+  /* La franja tiene el alto fijo: con la letra del sistema al doble, el aviso se salía de ella. */
+  font-size: min(0.875rem, 16px);
   font-weight: 600;
   text-align: center;
 }
@@ -3296,7 +3303,7 @@ html:has(.demo-banner) {
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0 0.75rem;
-    font-size: 0.8125rem;
+    font-size: min(0.8125rem, 15px);
     white-space: nowrap;
   }
   .demo-banner__long {

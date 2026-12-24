@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { CloudUpload, TriangleAlert } from 'lucide-react';
 import { useWorkoutStore } from '@/lib/workout/store';
 import { flushWorkoutOutbox } from '@/lib/workout/outbox';
@@ -23,6 +24,9 @@ export function PendingWorkouts() {
     setSending(true);
     await flushWorkoutOutbox(queryClient);
     setSending(false);
+    const left = useWorkoutStore.getState().outbox;
+    if (left.some(({ record, refused }) => record.clientSessionId === id && !refused))
+      toast.error('No se ha podido enviar. Sigue guardado en este dispositivo.');
   };
   const discard = async (id: string, name: string) => {
     const ok = await confirmAction({
@@ -46,9 +50,7 @@ export function PendingWorkouts() {
           <div>
             <strong>{record.name}</strong>
             <p>
-              {refused
-                ? `No se ha podido guardar: ${refused}`
-                : 'Se enviará al volver la conexión.'}
+              {refused ? `No se ha podido guardar: ${refused}` : 'Se enviará en cuanto se pueda.'}
             </p>
             <div className="wk-pending-actions">
               <button

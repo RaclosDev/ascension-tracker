@@ -113,16 +113,13 @@ function OwnExercises({ hiddenEquipments }: { hiddenEquipments: string[] }) {
 /** The coach's own exercises, and the equipment they never prescribe. */
 export function CoachExercisesSettings() {
   const { prefs, toggleHiddenEquipment } = useWorkoutPreferencesActions();
-  const toggleLocal = useWorkoutStore((s) => s.toggleHiddenEquipment);
+  const hidden = useWorkoutStore((s) => s.hiddenEquipments);
   return (
     <section className="card">
       <OwnExercises hiddenEquipments={prefs?.hiddenEquipments ?? []} />
       <HiddenEquipmentGroup
-        hiddenEquipments={prefs?.hiddenEquipments ?? []}
-        onToggleHiddenEquipment={(eq) => {
-          toggleLocal(eq);
-          toggleHiddenEquipment(eq);
-        }}
+        hiddenEquipments={hidden}
+        onToggleHiddenEquipment={toggleHiddenEquipment}
       />
     </section>
   );

@@ -54,6 +54,9 @@ export function useSpeechToText({ onTranscript, lang = 'es-ES' }: SpeechToTextOp
   const latestTranscriptRef = useRef('');
   const retryCountRef = useRef(0);
   const isStartingRef = useRef(false);
+  /** What this session has said so far, and what of it is already in a text corrected by hand. */
+  const heardRef = useRef<string[]>([]);
+  const settledRef = useRef<string[]>([]);
 
   useEffect(() => {
     const SpeechRecognition =
@@ -81,6 +84,19 @@ export function useSpeechToText({ onTranscript, lang = 'es-ES' }: SpeechToTextOp
       }
       recognitionRef.current = null;
     }
+  }, []);
+
+  /** Stops without waiting for the last words: where they would go is no longer there. */
+  const cancelListening = useCallback(() => {
+    if (recognitionRef.current) recognitionRef.current.onresult = null;
+    stopListening();
+  }, [stopListening]);
+
+  /** Written by hand while it listens: what is said from now on goes after it. */
+  const corrected = useCallback((text: string) => {
+    baseTextRef.current = text.trim();
+    latestTranscriptRef.current = text;
+    settledRef.current = heardRef.current;
   }, []);
 
   const startSession = useCallback(
@@ -117,6 +133,8 @@ export function useSpeechToText({ onTranscript, lang = 'es-ES' }: SpeechToTextOp
       const createAndStart = () => {
         try {
           const recognition = new SpeechRecognition();
+          heardRef.current = [];
+          settledRef.current = [];
           recognition.lang = lang;
           recognition.continuous = true;
           recognition.interimResults = true;
@@ -128,11 +146,21 @@ export function useSpeechToText({ onTranscript, lang = 'es-ES' }: SpeechToTextOp
           };
 
           recognition.onresult = (event: SpeechRecognitionEvent) => {
-            let sessionSpeech = '';
-            for (let i = 0; i < event.results.length; i++) {
-              sessionSpeech += event.results[i][0].transcript;
-            }
-            sessionSpeech = sessionSpeech.trim();
+            const heard = Array.from(
+              { length: event.results.length },
+              (_, i) => event.results[i][0].transcript,
+            );
+            heardRef.current = heard;
+            const sessionSpeech = heard
+              .map((said, i) => {
+                const before = settledRef.current[i];
+                if (before === undefined) return said;
+                return said.startsWith(before) ? said.slice(before.length) : '';
+              })
+              .join('')
+              .trim();
+            // Nothing new since it was corrected: it stays as it was written.
+            if (!sessionSpeech && settledRef.current.length) return;
 
             const combined = baseTextRef.current
               ? `${baseTextRef.current} ${sessionSpeech}`
@@ -254,6 +282,8 @@ export function useSpeechToText({ onTranscript, lang = 'es-ES' }: SpeechToTextOp
     isSupported,
     startListening: startSession,
     stopListening,
+    cancelListening,
+    corrected,
     toggleListening,
   };
 }

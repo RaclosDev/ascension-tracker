@@ -22,6 +22,7 @@ import { useWorkoutStore } from './store';
 import { getWorkoutAccountRevision } from './accountIdentity';
 import {
   WORKOUT_WRITES,
+  sendExercisesOf,
   serverExerciseIds,
   refusal,
   withServerIds,
@@ -151,6 +152,7 @@ export const useSaveWorkout = () => {
     onMutate: () => ({ active: useWorkoutStore.getState().active }),
     meta: { ownNotice: true },
     mutationFn: async (record: CompletedWorkout) => {
+      await sendExercisesOf(queryClient, record.exercises);
       const workout = { ...record, exercises: withServerIds(record.exercises) };
       return (await api.put<CompletedWorkout>(`/workouts/${workout.id}`, workout)).data;
     },
@@ -364,6 +366,7 @@ export const useSaveTemplate = () => {
     // After an exercise just created for it, whose real id only the server knows.
     scope: WORKOUT_WRITES,
     mutationFn: async ({ existing, ...template }: TemplateDraft) => {
+      await sendExercisesOf(queryClient, template.exercises);
       const body = { ...template, exercises: withServerIds(template.exercises) };
       const { data } = existing
         ? await api.put<Template>(`/workouts/templates/${template.id}`, body)
@@ -569,11 +572,11 @@ export const useWorkoutPreferences = () => {
   });
 };
 
-type PreferencesUpdate = WorkoutPreferences | ((current: WorkoutPreferences) => WorkoutPreferences);
+type PreferencesUpdate = (current: WorkoutPreferences) => WorkoutPreferences;
 interface PreferencesChange {
   update: PreferencesUpdate;
   revision: number;
-  /** It is about the pinned notes: written over what the server has now, not over this device's copy. */
+  /** It is about the pinned notes: the rest goes without them. */
   notes?: boolean;
 }
 
@@ -585,13 +588,10 @@ export const useUpdateWorkoutPreferences = () => {
     mutationFn: async ({ update, revision, notes }: PreferencesChange) => {
       if (revision !== getWorkoutAccountRevision()) throw new Error('La cuenta ha cambiado');
       await queryClient.cancelQueries({ queryKey: ['workoutPreferences'] });
-      const current = notes
-        ? await readPreferences()
-        : queryClient.getQueryData<WorkoutPreferences>(['workoutPreferences']);
+      // Over what the server has now: this device's copy may be from before another one saved.
+      const current = await readPreferences();
       if (revision !== getWorkoutAccountRevision()) throw new Error('La cuenta ha cambiado');
-      if (typeof update === 'function' && !current)
-        throw new Error('Las preferencias aún no están disponibles');
-      const prefs = typeof update === 'function' ? update(current!) : update;
+      const prefs = update(current);
       // Without them the server keeps its own: another device may have pinned one meanwhile.
       const { data } = await api.put<WorkoutPreferences>(
         '/workout-preferences',
@@ -624,13 +624,15 @@ export const useWorkoutPreferencesActions = () => {
   const { data: prefs } = useWorkoutPreferences();
   const { mutate: updatePrefs, mutateNotes } = useUpdateWorkoutPreferences();
   const syncFromPreferences = useWorkoutStore((s) => s.syncFromPreferences);
+  const saving = useIsMutating({ mutationKey: PREFERENCES_KEY });
 
   useEffect(() => {
     const revision = getWorkoutAccountRevision();
     // Only fresh answers: copying an old one again undid the rest just chosen, still on its way.
     if (!prefs || (syncedPreferences?.prefs === prefs && syncedPreferences.revision === revision))
       return;
-    if (queryClient.isMutating({ mutationKey: PREFERENCES_KEY }) === 0) {
+    // The answer to a save comes while it still counts as one: the copy waits for the last of them.
+    if (saving === 0 && queryClient.isMutating({ mutationKey: PREFERENCES_KEY }) === 0) {
       syncedPreferences = { prefs, revision };
       syncFromPreferences({
         restTimers: prefs.restTimers,
@@ -638,7 +640,7 @@ export const useWorkoutPreferencesActions = () => {
         hiddenEquipments: prefs.hiddenEquipments,
       });
     }
-  }, [prefs, syncFromPreferences, queryClient]);
+  }, [prefs, saving, syncFromPreferences, queryClient]);
 
   const addGlobalMachine = (name: string) => {
     if (!prefs) return;
@@ -789,11 +791,14 @@ export const useWorkoutPreferencesActions = () => {
   };
 
   const toggleHiddenEquipment = (equip: string) => {
+    const store = useWorkoutStore.getState();
+    store.toggleHiddenEquipment(equip);
     if (!prefs) return;
+    // As it is seen here, not turned over: another device may have hidden it already.
+    const hide = !store.hiddenEquipments.includes(equip);
     updatePrefs((current) => {
-      const arr = current.hiddenEquipments || [];
-      const newArr = arr.includes(equip) ? arr.filter((e) => e !== equip) : [...arr, equip];
-      return { ...current, hiddenEquipments: newArr };
+      const others = current.hiddenEquipments.filter((e) => e !== equip);
+      return { ...current, hiddenEquipments: hide ? [...others, equip] : others };
     });
   };
 

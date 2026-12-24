@@ -47,6 +47,7 @@ import { personName } from '@/lib/coach/api';
 import '../../styles/workout-review.css';
 import '../../styles/workout-history-detail.css';
 import { doseUnit } from '@/lib/workout/hold';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { CommentReply } from '@/components/coach/CommentReply';
 import { ExerciseStill } from '@/components/workout/ExerciseStill';
 
@@ -97,6 +98,7 @@ export function WorkoutHistoryDetail({
   onEdit,
   beside,
 }: Props) {
+  const focus = useReturnFocus();
   const records = useMemo(
     () =>
       detail
@@ -118,7 +120,7 @@ export function WorkoutHistoryDetail({
       {detail ? (
         <DialogPortal>
           <DialogOverlay />
-          <DialogPrimitive.Content className="hd" aria-describedby={undefined}>
+          <DialogPrimitive.Content className="hd" aria-describedby={undefined} {...focus}>
             <BackCloses />
             <header className="hd-head">
               <DialogTitle className="hd-name">

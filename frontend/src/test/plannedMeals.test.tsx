@@ -13,6 +13,7 @@ vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: { email: 'coach@test.example' } }),
 }));
 
+import toast from 'react-hot-toast';
 import api from '../api/client';
 import { NutritionPlanSection } from '../components/coach/NutritionPlanSection';
 import PlannedDishes from '../components/coach/PlannedDishes';
@@ -104,7 +105,7 @@ describe('Comidas pautadas', () => {
 
     // The deleted recipe blocks saving until the coach replaces or removes it.
     expect(
-      await screen.findByText('Receta no disponible: elige otra o quita la comida.'),
+      await screen.findByText(/^«.+» está borrada: elige otra o quita la comida\.$/),
     ).toBeTruthy();
     const save = screen.getByRole('button', { name: 'Publicar pauta' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
@@ -251,5 +252,7 @@ describe('Comidas pautadas', () => {
       expect.objectContaining({ product: 'Comida: Aceite de oliva', quantity: 10 }),
       expect.anything(),
     );
+    // One notice, whose «Deshacer» takes back both.
+    expect(toast.success).toHaveBeenCalledOnce();
   });
 });

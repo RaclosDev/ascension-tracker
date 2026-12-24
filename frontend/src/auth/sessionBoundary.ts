@@ -1,6 +1,6 @@
 import { DEMO } from '../demo/mode';
 
-const LOGOUT_KEY = 'ascension_logout_pending';
+export const LOGOUT_KEY = 'ascension_logout_pending';
 const REDIRECT_KEY = 'ascension_google_redirect';
 const REDIRECT_PARAM = 'signedIn';
 let logoutInMemory = false;
@@ -32,16 +32,30 @@ export function markSessionLogoutPending(): void {
     document.cookie = `${LOGOUT_KEY}=1; Path=/; Max-Age=31536000; SameSite=Strict`;
 }
 
+/**
+ * Another tab signed out: this one stays out too. The shared mark is that tab's to write; written again
+ * from here, it could land after a new sign-in and throw it out.
+ */
+export function holdSessionLogout(): void {
+  logoutInMemory = true;
+}
+
+/** Another tab has signed in since: what this one remembered of the logout no longer counts. */
+export function releaseSessionLogout(): void {
+  logoutInMemory = false;
+}
+
 export function clearSessionLogoutPending(): void {
   logoutInMemory = false;
   if (DEMO) return;
+  // The cookie first: the other tabs hear of the storage, and by then neither must say «signed out».
+  if (typeof document !== 'undefined')
+    document.cookie = `${LOGOUT_KEY}=; Path=/; Max-Age=0; SameSite=Strict`;
   try {
     localStorage.removeItem(LOGOUT_KEY);
   } catch {
     /* Explicit login remains usable in this tab. */
   }
-  if (typeof document !== 'undefined')
-    document.cookie = `${LOGOUT_KEY}=; Path=/; Max-Age=0; SameSite=Strict`;
 }
 
 /** The installed app signs in with Google by leaving the page; remember that it was asked for. */

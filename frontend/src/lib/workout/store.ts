@@ -248,7 +248,6 @@ interface WorkoutState {
   discardWorkout: () => void;
   saveAsTemplate: (name?: string) => Template | null;
 
-  setHiddenEquipments: (equipments: string[]) => void;
   toggleHiddenEquipment: (equip: string) => void;
   updateExerciseVariant: (id: string, variant: { grip?: string; machine?: string }) => void;
   syncFromPreferences: (prefs: {
@@ -406,7 +405,6 @@ export const useWorkoutStore = create<WorkoutState>()(
       setDetailId: (detailId) => set({ detailId }),
       setStartOpen: (startOpen) => set({ startOpen }),
       setSettings: (settings) => set({ settings }),
-      setHiddenEquipments: (hiddenEquipments) => set({ hiddenEquipments }),
 
       startEmpty: (name?: string) => {
         if (busy(get().active)) return;

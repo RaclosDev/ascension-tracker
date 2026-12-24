@@ -8,7 +8,7 @@ import { useScannerAndOCR } from '../hooks/my-foods/useScannerAndOCR';
 
 vi.mock('../api/client', () => ({ default: { post: vi.fn() } }));
 vi.mock('../hooks/useSpeechToText', () => ({
-  useSpeechToText: () => ({ stopListening: vi.fn() }),
+  useSpeechToText: () => ({ stopListening: vi.fn(), cancelListening: vi.fn(), corrected: vi.fn() }),
 }));
 beforeEach(() => {
   vi.clearAllMocks();

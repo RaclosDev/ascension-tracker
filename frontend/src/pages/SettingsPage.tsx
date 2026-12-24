@@ -276,19 +276,7 @@ export default function SettingsPage() {
   const restPreset = useWorkoutStore((s) => s.restPreset);
   const setRestPreset = useWorkoutStore((s) => s.setRestPreset);
   const hiddenEquipments = useWorkoutStore((s) => s.hiddenEquipments) || [];
-  const toggleHiddenEquipment = useWorkoutStore((s) => s.toggleHiddenEquipment);
-  const setHiddenEquipments = useWorkoutStore((s) => s.setHiddenEquipments);
-  const {
-    prefs: workoutPrefs,
-    toggleHiddenEquipment: togglePrefHiddenEquipment,
-    setRestPresetPref,
-  } = useWorkoutPreferencesActions();
-
-  useEffect(() => {
-    if (workoutPrefs?.hiddenEquipments) {
-      setHiddenEquipments(workoutPrefs.hiddenEquipments);
-    }
-  }, [workoutPrefs?.hiddenEquipments, setHiddenEquipments]);
+  const { toggleHiddenEquipment, setRestPresetPref } = useWorkoutPreferencesActions();
 
   const [isHevyModalOpen, setIsHevyModalOpen] = useState(false);
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
@@ -367,9 +355,15 @@ export default function SettingsPage() {
   // Said once a save has failed on them; from then on, as they are typed.
   const [checking, setChecking] = useState({ personal: false, macros: false });
   const savedForm = effectiveSettings && formFrom(effectiveSettings, healthDenied);
+  // The steps tried out in the plan and not applied: they are there on coming back from another section.
+  const [planSteps, setPlanSteps] = useState<number | null>(null);
   // While a coach's plan is in force the macros are theirs: there is nowhere to apply calories to.
   const myPlan = useMyNutritionPlan();
   const coachSetsMacros = !!myPlan.data || myPlan.isLoading;
+  // «Macros» is read-only then: the own step goal is saved with the personal data.
+  const personalFields = coachSetsMacros
+    ? ([...PERSONAL_FIELDS, 'stepGoal'] as const)
+    : PERSONAL_FIELDS;
 
   const [customColor, setCustomColor] = useState(readThemeColor());
   const handleColorChange = (color: string) => {
@@ -431,14 +425,14 @@ export default function SettingsPage() {
     }
     try {
       // Only what has been changed here: the rest may be newer on the server, from another device.
-      const changed = savedForm ? differing(form, savedForm, PERSONAL_FIELDS) : PERSONAL_FIELDS;
+      const changed = savedForm ? differing(form, savedForm, personalFields) : personalFields;
       // Shown chosen although the server has none: saved with the rest, as it is on screen.
       const preset = healthDenied
         ? []
         : (['sex', 'activityFactor'] as const).filter((field) => !effectiveSettings?.[field]);
       await api.put('/settings', toSend(form, [...changed, ...preset]));
       toast.success('Datos personales guardados');
-      settle(PERSONAL_FIELDS);
+      settle(personalFields);
       await reread();
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       void invalidateDiary(queryClient);
@@ -489,7 +483,7 @@ export default function SettingsPage() {
   };
 
   const savePersonal = () => void saveOnce(handleSavePersonal);
-  const personalDirty = !!savedForm && differs(form, savedForm, PERSONAL_FIELDS);
+  const personalDirty = !!savedForm && differs(form, savedForm, personalFields);
   const macrosDirty = !!savedForm && differs(form, savedForm, MACRO_FIELDS);
 
   // What belongs to a module switched off is not listed; «Módulos» brings it back, and a link or
@@ -610,11 +604,21 @@ export default function SettingsPage() {
               activityFactor={form.activityFactor}
               weeklyGoal={String(form.weeklyGoal ?? '')}
               onGoalChange={(goal) => setForm((current) => ({ ...current, ...goal }))}
+              stepGoal={planSteps ?? Number(form.stepGoal ?? 0)}
+              onStepsChange={setPlanSteps}
               coachKcal={
                 myPlan.data && {
                   training: myPlan.data.training.kcal,
                   rest: myPlan.data.rest.kcal,
                 }
+              }
+              ownSteps={
+                savedForm?.stepGoal || form.stepGoal
+                  ? {
+                      value: Number(form.stepGoal ?? 0),
+                      onChange: (stepGoal) => setForm((current) => ({ ...current, stepGoal })),
+                    }
+                  : undefined
               }
               onSave={
                 coachSetsMacros
@@ -623,6 +627,7 @@ export default function SettingsPage() {
                     : undefined
                   : (kcal, goalWeight, _pace, stepGoal) => {
                       setForm({ ...form, kcal, goalWeight, stepGoal });
+                      setPlanSteps(null);
                       goToSection('macros');
                       toast.success(
                         `Calorías aplicadas (${formatNumber(kcal)} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
@@ -683,10 +688,7 @@ export default function SettingsPage() {
       {activeSection === 'exercises' && (
         <SettingsExercisesSection
           hiddenEquipments={hiddenEquipments}
-          onToggleHiddenEquipment={(eq) => {
-            toggleHiddenEquipment(eq);
-            togglePrefHiddenEquipment(eq);
-          }}
+          onToggleHiddenEquipment={toggleHiddenEquipment}
         />
       )}
 

@@ -17,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -62,13 +63,28 @@ public class CoachWeekService {
         // Editing a week's sessions by hand stops it from following the week it repeated; its type or notes do not.
         boolean sameSessions = previous.content().program().days().equals(request.content().program().days());
         write(link, week, request.content(), sameSessions ? previous.linkedFrom() : null);
-        // Weeks that repeat this one follow it, each keeping its own notes and intent.
-        for (Saved follower : jdbc.query("""
-                SELECT * FROM coach_week_plans WHERE link_id = ? AND linked_from = ? AND week_start >= ?
-                """, MAPPER, link, week, thisMonday())) {
-            write(link, follower.weekStart(), repeated(link, request.content().program(), follower), week);
-        }
+        updateFollowers(link, week, List.of(week), request.content().program());
         return current(link, week);
+    }
+
+    /**
+     * Weeks that repeat one of these follow it, each keeping its own notes and intent, and so do the ones that
+     * repeat those. Each week is written once: two that repeat each other end there.
+     */
+    private void updateFollowers(UUID link, LocalDate source, List<LocalDate> changed, Program program) {
+        var written = new HashSet<>(changed);
+        written.add(source);
+        var pending = new ArrayDeque<>(changed);
+        while (!pending.isEmpty()) {
+            LocalDate week = pending.remove();
+            for (Saved follower : jdbc.query("""
+                    SELECT * FROM coach_week_plans WHERE link_id = ? AND linked_from = ? AND week_start >= ?
+                    """, MAPPER, link, week, thisMonday())) {
+                if (!written.add(follower.weekStart())) continue;
+                write(link, follower.weekStart(), repeated(link, program, follower), week);
+                pending.add(follower.weekStart());
+            }
+        }
     }
 
     @Transactional
@@ -188,12 +204,11 @@ public class CoachWeekService {
         schedule.lockActive(link);
         Saved source = current(link, request.source());
         if (source.version() == 0) throw new InvalidInputException("Prepara la semana antes de repetirla.");
-        List<Saved> repeated = new ArrayList<>();
-        for (LocalDate target : request.targets().stream().sorted().toList()) {
+        List<LocalDate> targets = request.targets().stream().sorted().toList();
+        for (LocalDate target : targets)
             write(link, target, repeated(link, source.content().program(), current(link, target)), request.source());
-            repeated.add(current(link, target));
-        }
-        return repeated;
+        updateFollowers(link, request.source(), targets, source.content().program());
+        return targets.stream().map(target -> current(link, target)).toList();
     }
 
     @Transactional(readOnly = true)

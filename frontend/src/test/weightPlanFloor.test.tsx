@@ -158,3 +158,53 @@ it('los pasos diarios se pueden borrar y escribir de nuevo sin saltarse ningún 
   fireEvent.blur(steps());
   expect(shown()).toBeGreaterThanOrEqual(least);
 });
+
+describe('con pasos guardados en la cuenta', () => {
+  const steps = () => screen.getByLabelText('Pasos diarios');
+  const saved = (onSave = vi.fn(), onStepsChange = vi.fn()) => ({
+    onSave,
+    onStepsChange,
+    view: render(
+      <WeightLossPlan
+        initialWeightKg="80"
+        initialGoalWeight="75"
+        age="30"
+        heightCm="165"
+        sex="F"
+        activityFactor="1.55"
+        stepGoal={9000}
+        onStepsChange={onStepsChange}
+        onSave={onSave}
+        saveButtonText="Aplicar"
+      />,
+    ),
+  });
+
+  it('el plan parte de ellos en cualquier dispositivo, y cambiar el plazo no los mueve', () => {
+    localStorage.setItem('ascension_weight_loss_plan', JSON.stringify({ stepsPct: 20 }));
+    const { onSave, onStepsChange } = saved();
+    expect(steps()).toHaveValue('9.000');
+    weeks('14');
+    expect(steps()).toHaveValue('9.000');
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(onSave.mock.calls[0]?.[3]).toBe(9000);
+    expect(onStepsChange).not.toHaveBeenCalled();
+  });
+
+  it('un plazo con el que sobran pasos enseña los que quedan', () => {
+    const { onSave } = saved();
+    weeks('60');
+    const shown = Number((steps() as HTMLInputElement).value.replace(/\D/g, ''));
+    expect(shown).toBeLessThan(9000);
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(onSave.mock.calls[0]?.[3]).toBe(shown);
+  });
+
+  it('mover el reparto los cambia', () => {
+    const { onStepsChange } = saved();
+    weeks('14');
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } });
+    expect(text()).toContain('20 % pasos / 80 % dieta');
+    expect(onStepsChange).toHaveBeenCalledOnce();
+  });
+});
