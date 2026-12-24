@@ -256,6 +256,16 @@ export const refreshAccessToken = async (rejectedToken?: string | null): Promise
 };
 
 /**
+ * Another tab has signed in after a logout: this one asks the server for its own token. Whatever it held
+ * went with the logout, so only the new session can answer.
+ */
+export const joinNewSession = async () => {
+  if (logoutInProgress || isSessionLogoutPending()) return;
+  sessionInvalidated = false;
+  await refreshAccessToken();
+};
+
+/**
  * Closes every session of the account, this one included. It goes before `logoutSession`, with the token
  * still here: the server closes them by it. It throws when they have not been closed, and nothing changes.
  */

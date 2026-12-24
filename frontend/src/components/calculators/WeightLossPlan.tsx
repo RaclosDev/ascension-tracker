@@ -8,6 +8,7 @@ import {
   parseNumber,
   calcBmr,
   calcTdee,
+  calcStepsFromKcal,
   calcStepsKcal,
 } from '../../utils/nutritionCalculators';
 import { MAINTAIN_MARGIN_KG, weightGoal } from '../../utils/weightGoal';
@@ -29,6 +30,10 @@ interface WeightLossPlanProps {
    */
   weeklyGoal?: string;
   onGoalChange?: (goal: { goalWeight?: string; weeklyGoal?: number }) => void;
+
+  /** The daily steps saved in the account, 0 without any: the plan starts from them. */
+  stepGoal?: number;
+  onStepsChange?: (steps: number) => void;
 
   /** Con una pauta en vigor las calorías son las del entrenador, no las de esta cuenta. */
   coachKcal?: { training: number; rest: number } | null;
@@ -81,6 +86,8 @@ export default function WeightLossPlan({
   activityFactor,
   weeklyGoal,
   onGoalChange,
+  stepGoal,
+  onStepsChange,
   coachKcal,
   ownSteps,
   onSave,
@@ -94,6 +101,8 @@ export default function WeightLossPlan({
   // What is being typed: the plan may ask for more, or allow less, and rewrote it at every key.
   const [typedSteps, setTypedSteps] = useState<string | null>(null);
   const [stepsPct, setStepsPct] = useState<number>(savedPlan.stepsPct ?? 50); // % of deficit from steps
+  const [pickedSteps, setPickedSteps] = useState<number | null>(null);
+  const steps = pickedSteps ?? (stepGoal || null);
 
   const pAge = parseNumber(age);
   const pHeight = parseNumber(heightCm);
@@ -126,9 +135,10 @@ export default function WeightLossPlan({
       sex,
       heightCm: pHeight,
       stepsPct,
+      steps,
       coached: !!coachKcal,
     });
-  }, [tdee, bmr, pWeight, pGoal, pHeight, pWeeks, stepsPct, coachKcal, sex]);
+  }, [tdee, bmr, pWeight, pGoal, pHeight, pWeeks, stepsPct, steps, coachKcal, sex]);
   const plan = loss && 'plan' in loss ? loss.plan : null;
   const blocked = loss && 'blocked' in loss ? loss.blocked : null;
 
@@ -161,19 +171,28 @@ export default function WeightLossPlan({
     return { dailyIntake: tdee + surplus, surplus, weeklyRate, warnings };
   }, [tdee, pWeight, pGoal, pWeeks, goal]);
 
-  const takeStepsPct = (pct: number) => {
+  const takeSteps = (next: number, pct: number) => {
+    setPickedSteps(next);
+    onStepsChange?.(next);
     setStepsPct(pct);
     persistWeightPlan({ stepsPct: pct });
   };
 
+  const takeStepsPct = (pct: number) => {
+    if (!plan || !pWeight) return;
+    const walked = calcStepsFromKcal(pWeight, (plan.dailyDeficitNeeded * pct) / 100);
+    takeSteps(Math.min(Math.round(walked), MOST_STEPS), pct);
+  };
+
   const handleManualSteps = (val: number) => {
     if (!plan || !pWeight || val < 0) return;
-    const manualStepsKcal = calcStepsKcal(pWeight, Math.min(val, MOST_STEPS));
+    const next = Math.min(val, MOST_STEPS);
+    const manualStepsKcal = calcStepsKcal(pWeight, next);
     const newStepsPct = Math.min(
       100,
       Math.max(0, (manualStepsKcal / plan.dailyDeficitNeeded) * 100),
     );
-    takeStepsPct(newStepsPct);
+    takeSteps(next, newStepsPct);
   };
 
   const takeWeeks = (next: string) => {
