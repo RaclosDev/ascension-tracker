@@ -160,6 +160,9 @@
   cursor: pointer;
   transition: transform 0.15s ease;
 }
+.ws-empty .ws-name {
+  white-space: normal;
+}
 .ws-empty .ws-detail {
   color: inherit;
   opacity: 0.72;

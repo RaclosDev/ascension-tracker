@@ -1060,8 +1060,13 @@ input[type='number']::-webkit-outer-spin-button {
   pointer-events: none;
 }
 
+.workout-sheet:focus {
+  outline: none;
+}
+
 .live-session-minimize-btn {
   display: flex;
+  padding: 0.45rem 0.85rem;
 }
 
 @media (max-width: 768px) {
@@ -2604,9 +2609,10 @@ textarea,
 /* Mobile-specific exercise card tweaks */
 @media (max-width: 639px) {
   .set-input {
-    font-size: 1rem;
+    /* With large text the figure still has to fit in its box: «72,5». */
+    font-size: min(1rem, 24px);
     min-height: 44px;
-    padding: 0.5rem 0.25rem;
+    padding: 0.5rem 4px;
   }
   .set-check-btn {
     width: 44px;

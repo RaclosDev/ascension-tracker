@@ -118,6 +118,25 @@ async function sendPendingExercises(
   return true;
 }
 
+/**
+ * Before saving anything else that uses them: under the id made here, the server would keep an exercise
+ * it does not know. Only from a mutation of WORKOUT_WRITES, so the queue is not sending them too.
+ */
+export async function sendExercisesOf(
+  queryClient: QueryClient,
+  exercises: { exerciseId: string }[],
+): Promise<void> {
+  const waiting = () => {
+    const { pendingExercises } = useWorkoutStore.getState();
+    return exercises.some((ex) => pendingExercises.some((p) => p.id === ex.exerciseId));
+  };
+  if (!waiting()) return;
+  const revision = getWorkoutAccountRevision();
+  await sendPendingExercises(queryClient, () => revision !== getWorkoutAccountRevision());
+  void queryClient.invalidateQueries({ queryKey: ['customExercises'] });
+  if (waiting()) throw new Error('The server has not taken the exercise');
+}
+
 /** An exercise created mid-session goes before the workout that uses it. */
 export const WORKOUT_WRITES = { id: 'workout-writes' };
 

@@ -186,7 +186,6 @@ export function LiveSession() {
             style={{
               alignItems: 'center',
               gap: '0.35rem',
-              padding: '0.45rem 0.85rem',
               fontSize: '0.85rem',
               fontWeight: 500,
             }}
