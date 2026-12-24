@@ -136,13 +136,15 @@ export function ProgramEditor({
 }) {
   const navigate = useNavigate();
   const save = useSaveProgram();
-  const pending = save.isPending || publication?.pending;
+  /** Saved as a new program: what stays on screen, with nothing to touch, until its own page opens. */
+  const [created, setCreated] = useState<Program | null>(null);
+  const pending = save.isPending || publication?.pending || created !== null;
   const draft = useSessionDraft(
     `program:${scope ?? initial.id ?? `new:${initial.weeks}:${initial.days.length}`}`,
     initial,
     isProgramDraft,
   );
-  const program = draft.value;
+  const program = created ?? draft.value;
   const dirty = draft.dirty;
   const stale = dirty && program.updatedAt !== initial.updatedAt;
   const [asWeek, setAsWeek] = useState(false);
@@ -253,6 +255,7 @@ export function ProgramEditor({
               file.mutate({ ...filed, category: size });
           }
           if (saved.id && program.id !== saved.id) {
+            setCreated(saved);
             navigate(`/entrenador/programas/${saved.id}`, { replace: true });
           }
         },
@@ -381,6 +384,7 @@ export function ProgramEditor({
             type="button"
             className="btn btn-secondary"
             aria-pressed={preview}
+            disabled={!!pending}
             onClick={() => setPreview(!preview)}
           >
             {preview ? 'Volver al editor' : 'Vista previa'}
