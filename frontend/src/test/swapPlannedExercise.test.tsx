@@ -20,6 +20,7 @@ import { ExerciseCard } from '@/components/workout/exercise-card';
 import ExercisesView from '@/components/workout/exercises-view';
 import { toPrescribedDay, type TodayDay } from '@/lib/coach/today';
 import { useWorkoutStore } from '@/lib/workout/store';
+import type { RecentWorkout } from '@/lib/workout/types';
 
 const get = vi.mocked(api.get);
 const inApp = (ui: React.ReactElement) =>
@@ -70,18 +71,36 @@ it('leaves the kilos and the note of the coach with the exercise they were for',
   expect(plan()).toMatch(/100\skg/);
   expect(plan()).toContain('Pausa de 2 s');
 
+  // Last time it was lifted with less than what is asked for now.
+  const past = [
+    {
+      id: 'w1',
+      name: 'A',
+      startedAt: 1,
+      finishedAt: 2,
+      exercises: [
+        {
+          exerciseId: 'bench-press',
+          sets: [{ id: 's', type: 'normal', weight: '92.5', reps: '5', completed: true }],
+        },
+      ],
+    },
+  ] as unknown as RecentWorkout[];
+  const kilos = () => store().active!.exercises[0].sets.map((set) => set.weight);
   const swap = (exerciseId: string) =>
     act(() => {
       store().openSwap(id);
-      store().swapExercise({ exerciseId }, []);
+      store().swapExercise({ exerciseId }, past);
     });
   swap('aperturas-mancuernas');
   expect(plan()).not.toMatch(/kg|Pausa/);
+  expect(kilos()).toEqual(['', '', '']);
   expect(plan()).toContain('3 × 5');
   expect(plan()).toContain('RPE 8');
 
   // Changed back, it is the one the coach wrote.
   swap('bench-press');
+  expect(kilos()).toEqual(['100', '100', '100']);
   expect(plan()).toMatch(/100\skg/);
   expect(plan()).toContain('Pausa de 2 s');
 });

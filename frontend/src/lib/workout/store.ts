@@ -345,11 +345,16 @@ export const useWorkoutStore = create<WorkoutState>()(
           // A new id too: the coach's target for that set was in the other unit.
           if (otherUnit) return { ...blankSet(last), type: s.type };
           // The kilos were for the other exercise; the reps, time or distance asked for still stand.
+          // Back to the one the coach planned, its kilos are the ones to lift again.
+          const asked =
+            active.coachExerciseIds?.[row.id] === selection.exerciseId
+              ? active.coachSetPlan?.[s.id]?.weight
+              : '';
           const distance = s.distance || last.distance;
           const duration = s.duration || last.duration;
           return {
             ...s,
-            weight: last.weight,
+            weight: asked || last.weight,
             reps: s.reps || last.reps,
             ...(distance ? { distance } : {}),
             ...(duration ? { duration } : {}),
