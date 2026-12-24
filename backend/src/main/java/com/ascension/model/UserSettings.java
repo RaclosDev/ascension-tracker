@@ -72,6 +72,10 @@ public class UserSettings {
     @Column(name = "activity_factor")
     private Double activityFactor;
 
+    /** The daily steps their own weight plan counts on. A coach never sees it. */
+    @Column(name = "step_goal")
+    private Integer stepGoal;
+
     /** TRAINING, TRAINING_NUTRITION, TRAINING_BODY or FULL; null means FULL. */
     @Column(name = "app_modules", length = 20)
     private String appModules;

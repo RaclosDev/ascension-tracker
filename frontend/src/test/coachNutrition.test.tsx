@@ -106,6 +106,34 @@ describe('Pauta de nutrición', () => {
     expect(screen.getByRole('menuitem', { name: 'Retirar pauta' })).toBeTruthy();
   });
 
+  it('takes an earlier version to the editor without publishing it', async () => {
+    const old = { ...plan, id: 'p0', training: { kcal: 2110, protein: 160, carbs: 200, fat: 74 } };
+    const row = { ...old, status: 'ENDED', endedAt: '2026-11-05T10:00:00Z' };
+    mockedApi.get.mockImplementation(async (url) => {
+      if (url === '/coach/recipes') return { data: [] };
+      if (url.endsWith('/history')) return { data: [{ ...plan, status: 'ACTIVE' }, row] };
+      return { data: url.endsWith('/history/p0') ? old : plan };
+    });
+    mockedApi.post.mockResolvedValue({ data: { ...old, id: 'p2' } });
+    wrap(<NutritionPlanSection linkId="l1" canEdit />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Historial de pautas' }));
+    // The one in force has nothing to go back to.
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Ver versión' }))[0]);
+    expect(screen.queryByRole('button', { name: 'Usar esta versión' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver versión' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar esta versión' }));
+    expect(await screen.findByLabelText('Proteína día de entreno')).toHaveValue(160);
+    expect(mockedApi.post).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar pauta' }));
+    await vi.waitFor(() =>
+      expect(mockedApi.post).toHaveBeenCalledWith(
+        '/coach/clients/l1/nutrition-plan/publish',
+        expect.objectContaining({ expectedPlanId: 'p1' }),
+      ),
+    );
+    expect(await screen.findByRole('button', { name: 'Editar pauta' })).toBeTruthy();
+  });
+
   it('shows the plan read-only without the edit permission', async () => {
     mockedApi.get.mockResolvedValue({ data: plan });
     wrap(<NutritionPlanSection linkId="l1" canEdit={false} />);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DecimalTextInput } from './ui/decimal-input';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
@@ -21,6 +21,8 @@ import {
   type InvitationProfile,
 } from '../lib/coach/api';
 import { useConsents } from '../lib/consents';
+import { useKept } from '../hooks/useSessionDraft';
+import { useOnboardingSteps } from '../hooks/use-onboarding-steps';
 import { CoachAccessRequest } from './coach/CoachAccessRequest';
 import { calcBmr, calcTdee, parseNumber } from '../utils/nutritionCalculators';
 import { getLocalDateString } from '../utils/dateHelper';
@@ -31,6 +33,7 @@ import { macroErrors, macroGoals } from '../utils/macroGoals';
 import { macroPercentagesError } from '../utils/macroPercentages';
 import { aboutYouErrors, heightInCm } from '../utils/aboutYou';
 import { focusInvalid } from '../utils/focusInvalid';
+import { formatNumber } from '../utils/formatNumber';
 
 import { MacroForm } from './calculators/MacroConfigurator';
 import { Select } from '@/components/ui/select';
@@ -55,6 +58,53 @@ interface OnboardingForm extends MacroForm {
   activityFactor: string;
 }
 
+const EMPTY_FORM: OnboardingForm = {
+  sex: 'M',
+  age: '',
+  heightCm: '',
+  startWeight: '',
+  goalWeight: '',
+  activityFactor: '1.2',
+  kcal: 2000,
+  macroStrategy: 'BALANCED',
+  customProteinGrams: '',
+  customFatGrams: '',
+  customCarbsGrams: '',
+  customProteinPct: '',
+  customFatPct: '',
+  customCarbsPct: '',
+};
+
+/** The pace of whoever does not go through the plan, where the deadline is chosen. */
+const USUAL_PACE = 0.5;
+
+/** What has been answered so far, to survive a reload; it goes on finishing and with the session. */
+interface Answers {
+  step: number;
+  role: 'user' | 'coach';
+  modules: AppModules;
+  form: OnboardingForm;
+  weeklyGoal: number;
+  stepGoal?: number;
+  mealOption: 'default' | 'custom';
+  customMealsCount: number;
+  reviewing: boolean;
+  /** What the coach had filled in is already in the form, maybe corrected since. */
+  prefilled: boolean;
+}
+
+const isAnswers = (value: unknown): value is Answers => {
+  if (!value || typeof value !== 'object') return false;
+  const answers = value as Partial<Answers>;
+  return (
+    typeof answers.step === 'number' &&
+    typeof answers.weeklyGoal === 'number' &&
+    typeof answers.customMealsCount === 'number' &&
+    !!answers.form &&
+    Object.keys(EMPTY_FORM).every((field) => field in answers.form!)
+  );
+};
+
 export default function OnboardingScreen({
   onComplete,
 }: {
@@ -62,7 +112,9 @@ export default function OnboardingScreen({
   onComplete: (path?: string) => void;
 }) {
   const { logout } = useAuth();
-  const [step, setStep] = useState(0);
+  const { read, keep } = useKept('onboarding', isAnswers);
+  const [kept] = useState(read);
+  const { step: reached, goTo, goBackTo, leave } = useOnboardingSteps(kept?.step ?? 0);
   // Quien llega con un enlace de invitación es atleta: no le preguntamos si es entrenador.
   // También si ya tenía sesión y abrió el enlace directamente (no se guarda el token pendiente).
   const [invited] = useState(
@@ -75,34 +127,23 @@ export default function OnboardingScreen({
   const invitation = useInvitationPreview(invitationToken, invited);
   const prefill = invitation.data?.profile ?? null;
   const [appliedPrefill, setAppliedPrefill] = useState<InvitationProfile | null>(null);
-  const [reviewing, setReviewing] = useState(false);
-  const [role, setRole] = useState<'user' | 'coach'>('user');
-  const [modules, setModules] = useState<AppModules>('FULL');
+  const [prefilled, setPrefilled] = useState(kept?.prefilled ?? false);
+  const [reviewing, setReviewing] = useState(kept?.reviewing ?? false);
+  const [role, setRole] = useState<'user' | 'coach'>(kept?.role ?? 'user');
+  const [modules, setModules] = useState<AppModules>(normalizeModules(kept?.modules));
   // El entrenador no rellena «Sobre ti» ni el plan: entra directo a gestionar atletas.
   // Coach mode is invite-only: without access the coach asks for it here instead.
   const coachProfile = useCoachProfile(!invited && role === 'coach');
   const coachClosed = !invited && role === 'coach' && coachProfile.data?.access === false;
   const isCoach = !invited && role === 'coach';
   const withNutrition = !isCoach && hasNutrition(modules);
-  const [form, setForm] = useState<OnboardingForm>({
-    sex: 'M',
-    age: '',
-    heightCm: '',
-    startWeight: '',
-    goalWeight: '',
-    activityFactor: '1.2',
-    kcal: 2000,
-    macroStrategy: 'BALANCED',
-    customProteinGrams: '',
-    customFatGrams: '',
-    customCarbsGrams: '',
-    customProteinPct: '',
-    customFatPct: '',
-    customCarbsPct: '',
-  });
+  const [form, setForm] = useState<OnboardingForm>(kept?.form ?? EMPTY_FORM);
+  const [weeklyGoal, setWeeklyGoal] = useState(kept?.weeklyGoal ?? USUAL_PACE);
+  const [stepGoal, setStepGoal] = useState(kept?.stepGoal ?? 0);
 
-  if (prefill && prefill !== appliedPrefill) {
+  if (prefill && prefill !== appliedPrefill && !(prefilled && appliedPrefill === null)) {
     setAppliedPrefill(prefill);
+    setPrefilled(true);
     setForm((f) => ({
       ...f,
       sex: prefill.sex ?? f.sex,
@@ -117,10 +158,36 @@ export default function OnboardingScreen({
   }
   // Lo que se contestó en la pantalla de permisos, que sale antes que esta (ConsentGate).
   const healthAllowed = useConsents().data?.consents?.HEALTH_DATA?.granted !== false;
+  // Forward again after changing an earlier answer: only as far as the answers there are now lead.
+  const lastStep =
+    isCoach || !healthAllowed
+      ? 0
+      : !withNutrition || Object.keys(aboutYouErrors(form, true)).length > 0
+        ? 1
+        : 4;
+  const step = Math.min(reached, lastStep);
+  const goBack = () => goBackTo(step - 1);
   const quickStart = healthAllowed && invited && prefill !== null && !reviewing && step === 0;
 
-  const [mealOption, setMealOption] = useState<'default' | 'custom'>('default');
-  const [customMealsCount, setCustomMealsCount] = useState<number>(3);
+  const [mealOption, setMealOption] = useState<'default' | 'custom'>(kept?.mealOption ?? 'default');
+  const [customMealsCount, setCustomMealsCount] = useState<number>(kept?.customMealsCount ?? 3);
+
+  const answers = JSON.stringify({
+    step,
+    role,
+    modules,
+    form,
+    weeklyGoal,
+    stepGoal,
+    mealOption,
+    customMealsCount,
+    reviewing,
+    prefilled,
+  } satisfies Answers);
+  const keepRef = useRef(keep);
+  useEffect(() => {
+    keepRef.current(JSON.parse(answers) as Answers);
+  }, [answers]);
 
   const [loading, setLoading] = useState(false);
   // Said once a step has been sent with something wrong; from then on, as it is typed.
@@ -129,7 +196,7 @@ export default function OnboardingScreen({
 
   const handleNextStep = (e: React.FormEvent) => {
     e.preventDefault();
-    setStep(step + 1);
+    goTo(step + 1);
   };
 
   const handleAboutYou = (e: React.FormEvent) => {
@@ -142,17 +209,15 @@ export default function OnboardingScreen({
       focusInvalid('form');
       return;
     }
-    if (withNutrition) handleNextStep(e);
+    if (withNutrition) goTo(2);
     else void save(false, about.heightCm);
   };
 
-  const handlePreviousStep = () => {
-    setStep(step - 1);
-  };
-
-  const handleSavePlan = (kcal: number, goalWeight: string) => {
+  const handleSavePlan = (kcal: number, goalWeight: string, pace: number, steps: number) => {
     setForm({ ...form, kcal, goalWeight });
-    setStep(4);
+    setWeeklyGoal(pace);
+    setStepGoal(steps);
+    goTo(4);
   };
 
   // Sin nutrición no pasamos por el plan: guardamos el mantenimiento estimado como referencia.
@@ -224,9 +289,9 @@ export default function OnboardingScreen({
                 goalWeight: parseFloat(String(form.goalWeight)) || null,
                 activityFactor: parseFloat(form.activityFactor),
                 ...(withNutrition && !quick
-                  ? macroGoals(form)
+                  ? { ...macroGoals(form), stepGoal }
                   : { kcal: maintenanceKcal(heightCm), macroStrategy: form.macroStrategy }),
-                weeklyGoal: 0.5,
+                weeklyGoal: withNutrition && !quick ? weeklyGoal : USUAL_PACE,
                 startDate: getLocalDateString(),
                 appModules: modules,
               };
@@ -240,6 +305,8 @@ export default function OnboardingScreen({
         }
       }
 
+      keep(null);
+      await leave();
       if (isCoach) {
         try {
           await api.post('/coach/profile');
@@ -581,7 +648,7 @@ export default function OnboardingScreen({
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={handlePreviousStep}
+                  onClick={goBack}
                   style={{ flex: 1, padding: '0.875rem' }}
                 >
                   Atrás
@@ -677,7 +744,7 @@ export default function OnboardingScreen({
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={handlePreviousStep}
+                  onClick={goBack}
                   style={{ flex: 1, padding: '0.875rem' }}
                 >
                   Atrás
@@ -727,7 +794,7 @@ export default function OnboardingScreen({
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={handlePreviousStep}
+                onClick={goBack}
                 style={{ width: '100%', padding: '0.875rem' }}
               >
                 Atrás
@@ -741,7 +808,7 @@ export default function OnboardingScreen({
                 Estrategia de macros
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
-                Elige cómo quieres repartir tus {Math.round(Number(form.kcal))} kcal.
+                Elige cómo quieres repartir tus {formatNumber(Number(form.kcal))} kcal.
               </p>
             </div>
 
@@ -759,7 +826,7 @@ export default function OnboardingScreen({
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={handlePreviousStep}
+                  onClick={goBack}
                   style={{ flex: 1, padding: '0.875rem' }}
                 >
                   Atrás

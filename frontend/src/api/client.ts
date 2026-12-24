@@ -255,6 +255,19 @@ export const refreshAccessToken = async (rejectedToken?: string | null): Promise
   return activeRefreshPromise;
 };
 
+/**
+ * Closes every session of the account, this one included. It goes before `logoutSession`, with the token
+ * still here: the server closes them by it. It throws when they have not been closed, and nothing changes.
+ */
+export const closeAllSessions = async () => {
+  const token = await refreshAccessToken();
+  if (!token || token === 'offline-session') throw new Error('No session to close');
+  await api.post('/auth/logout', undefined, {
+    params: { allDevices: true },
+    headers: { Authorization: 'Bearer ' + token },
+  });
+};
+
 export const logoutSession = async () => {
   markSessionLogoutPending();
   clearIdempotencyIntents();
@@ -347,8 +360,14 @@ api.interceptors.response.use(
  */
 const BACKUP_TIMEOUT_MS = 120_000;
 
-const downloadFile = async (url: string, fallbackName: string, type: string): Promise<void> => {
+const downloadFile = async (
+  url: string,
+  fallbackName: string,
+  type: string,
+  emptyBytes = 0,
+): Promise<boolean> => {
   const response = await api.get<Blob>(url, { responseType: 'blob', timeout: BACKUP_TIMEOUT_MS });
+  if (response.data.size <= emptyBytes) return false;
 
   const contentDisposition = response.headers['content-disposition'] as string | undefined;
   let filename = fallbackName;
@@ -369,6 +388,7 @@ const downloadFile = async (url: string, fallbackName: string, type: string): Pr
   link.click();
   document.body.removeChild(link);
   window.URL.revokeObjectURL(downloadUrl);
+  return true;
 };
 
 const today = () => new Date().toISOString().split('T')[0];
@@ -376,9 +396,17 @@ const today = () => new Date().toISOString().split('T')[0];
 export const exportUserData = () =>
   downloadFile('/user/export', `ascension-backup-${today()}.json`, 'application/json');
 
-/** The progress photos, which the JSON copy only lists. */
+/** A ZIP with nothing inside is only its closing record. */
+const EMPTY_ZIP_BYTES = 22;
+
+/** The progress photos, which the JSON copy only lists; false when there are none to download. */
 export const exportUserPhotos = () =>
-  downloadFile('/user/export/photos', `ascension-fotos-${today()}.zip`, 'application/zip');
+  downloadFile(
+    '/user/export/photos',
+    `ascension-fotos-${today()}.zip`,
+    'application/zip',
+    EMPTY_ZIP_BYTES,
+  );
 
 export interface UserDataRestoreSummary {
   mode: 'OVERWRITE' | 'MERGE';

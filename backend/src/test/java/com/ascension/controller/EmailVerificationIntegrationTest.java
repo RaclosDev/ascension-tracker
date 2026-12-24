@@ -98,6 +98,15 @@ class EmailVerificationIntegrationTest {
     }
 
     @Test
+    void theAccountIsToldWhetherItHasAPassword() throws Exception {
+        String withPassword = register();
+        mvc.perform(as(get("/api/account/email"), withPassword)).andExpect(jsonPath("$.hasPassword").value(true));
+
+        users.ensureUserExists(withPassword, "Google", null, "google-sub-" + UUID.randomUUID());
+        mvc.perform(as(get("/api/account/email"), withPassword)).andExpect(jsonPath("$.hasPassword").value(false));
+    }
+
+    @Test
     void anUnverifiedAdministratorEmailIsNotAnAdministrator() throws Exception {
         String boss = "boss@verification.test";
         call("/api/auth/password/register", PasswordAuthIntegrationTest.body(boss, PasswordAuthIntegrationTest.PASSWORD))

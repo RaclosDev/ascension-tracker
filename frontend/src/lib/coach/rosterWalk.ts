@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getWorkoutAccount } from '../workout/accountIdentity';
 import { useCoachClients, type CoachClient } from './api';
@@ -23,6 +23,17 @@ export function keepWalk(list: string, ids: string[]) {
   }
 }
 
+/** The follow-ups and the athletes keep lists of their own: the same filters are other people. */
+const reviewsList = (list: string) => `revisiones?${list}`;
+
+/** Leaves the list of follow-ups as it is on screen; with nobody in it, the one before stays. */
+export function useKeepReviewsWalk(list: string, ids: string[]) {
+  const onScreen = ids.join(' ');
+  useEffect(() => {
+    if (onScreen) keepWalk(reviewsList(list), onScreen.split(' '));
+  }, [list, onScreen]);
+}
+
 function readWalk(list: string | null): string[] {
   try {
     const walk = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Walk | null;
@@ -38,7 +49,8 @@ function readWalk(list: string | null): string[] {
  */
 export function useWalk(): CoachClient[] {
   const [params] = useSearchParams();
-  const list = params.get('lista');
+  const filters = params.get('lista');
+  const list = params.get('origen') === 'revisiones' ? reviewsList(filters ?? '') : filters;
   const [kept, setKept] = useState(() => ({ list, ids: readWalk(list) }));
   if (kept.list !== list) setKept({ list, ids: readWalk(list) });
   const clients = useCoachClients(kept.ids.length > 1).data;

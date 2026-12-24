@@ -1128,6 +1128,11 @@ html[data-mode='dark'] .portada {
   color: var(--p-ink);
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 380px) {
+  .p-wk b {
+    font-size: 0.88rem;
+  }
+}
 .p-wk .is-today,
 .p-wk .is-today b {
   color: var(--p-accent);
@@ -1159,6 +1164,12 @@ html[data-mode='dark'] .portada {
   border: 1px solid var(--p-line);
   border-radius: 10px;
   color: var(--p-ink);
+}
+@media (max-width: 380px) {
+  .p-rate {
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
 }
 .p-slider {
   position: relative;
@@ -1995,8 +2006,8 @@ html[data-mode='dark'] .portada {
   color: var(--p-ink) !important;
 }
 
-/* En el móvil la flecha solo vive en la portada: luego taparía lo que se lee. */
-@media (max-width: 760px) {
+/* En el móvil, de pie o tumbado, la flecha solo vive en la portada: luego taparía lo que se lee. */
+@media (max-width: 760px), (max-height: 480px) {
   .p-down.is-moved {
     display: none;
   }

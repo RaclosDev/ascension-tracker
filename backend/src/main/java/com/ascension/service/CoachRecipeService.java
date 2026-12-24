@@ -7,6 +7,7 @@ import com.ascension.dto.CoachRecipeDtos.Recipe;
 import com.ascension.dto.CoachRecipeDtos.RecipeRequest;
 import com.ascension.exception.EntityNotFoundException;
 import com.ascension.exception.InvalidInputException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -74,16 +76,21 @@ public class CoachRecipeService {
     @Transactional
     public Recipe update(String coachEmail, UUID recipeId, RecipeRequest request) {
         UUID coachId = coachService.requireCoachId(coachEmail);
-        int updated = jdbcTemplate.update("""
+        // Locked, so of two saves from the same version the second one finds it changed.
+        Instant current = jdbcTemplate.query(
+                "SELECT updated_at FROM coach_recipes WHERE id = ? AND coach_user_id = ? FOR UPDATE",
+                (rs, n) -> rs.getTimestamp("updated_at").toInstant(), recipeId, coachId)
+                .stream().findFirst().orElseThrow(() -> new EntityNotFoundException("Receta no encontrada"));
+        if (request.updatedAt() != null && !request.updatedAt().equals(current)) {
+            throw new OptimisticLockingFailureException("La receta ha cambiado desde que se abrió.");
+        }
+        jdbcTemplate.update("""
                 UPDATE coach_recipes SET name = ?, description = ?, protein = ?, carbs = ?, fat = ?,
-                       ingredients = CAST(? AS jsonb), updated_at = NOW()
-                WHERE id = ? AND coach_user_id = ?
+                       ingredients = CAST(? AS jsonb), updated_at = clock_timestamp()
+                WHERE id = ?
                 """, request.name().trim(), blankToNull(request.description()),
                 CoachRecipeDtos.grams(request.protein()), CoachRecipeDtos.grams(request.carbs()),
-                CoachRecipeDtos.grams(request.fat()), json(request.ingredients()), recipeId, coachId);
-        if (updated == 0) {
-            throw new EntityNotFoundException("Receta no encontrada");
-        }
+                CoachRecipeDtos.grams(request.fat()), json(request.ingredients()), recipeId);
         return require(coachId, recipeId);
     }
 

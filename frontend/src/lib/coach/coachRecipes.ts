@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import api from '../../api/client';
 
 /** Mirrors the backend CoachRecipeDtos: macros per serving, kcal derived as 4P + 4C + 9F. */
@@ -30,6 +31,8 @@ export interface CoachRecipeRequest {
   carbs: number;
   fat: number;
   ingredients: RecipeIngredient[];
+  /** The version the edit started from. */
+  updatedAt?: string;
 }
 
 export const recipeKcal = ({
@@ -66,6 +69,11 @@ export function useSaveRecipe() {
         ? (await api.put<CoachRecipe>(`/coach/recipes/${encodeURIComponent(id)}`, request)).data
         : (await api.post<CoachRecipe>('/coach/recipes', request)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+    onError: (error) => {
+      // Changed from another tab: the new version is brought to choose between the two.
+      if (isAxiosError(error) && error.response?.status === 409)
+        void queryClient.invalidateQueries({ queryKey: key });
+    },
   });
 }
 

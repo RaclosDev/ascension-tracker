@@ -165,7 +165,7 @@ function WalkArrows({ linkId, active }: { linkId: string; active: string }) {
     <nav className="athlete-walk" aria-label="Lista">
       {arrow(before, linksBefore, 'Anterior', ChevronLeft)}
       <small>
-        {at + 1} de {walk.length}
+        {at + 1}/{walk.length}
       </small>
       {arrow(after, linksAfter, 'Siguiente', ChevronRight)}
     </nav>

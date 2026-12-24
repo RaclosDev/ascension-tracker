@@ -5,6 +5,7 @@ import api, {
   memoryToken,
   refreshAccessToken,
   setMemoryToken,
+  closeAllSessions,
   logoutSession,
   authBroadcast,
 } from '../api/client';
@@ -299,4 +300,21 @@ it('logs out without the push header when there is no subscription', async () =>
   };
   await logoutSession();
   expect(header ?? null).toBeNull();
+});
+
+it('closes every session with the token of this one, and keeps it when the server does not', async () => {
+  const token = jwt('account-a');
+  setMemoryToken(token);
+  let answer: 'ok' | 'down' = 'down';
+  const sent: unknown[] = [];
+  api.defaults.adapter = async (config) => {
+    sent.push([config.url, config.params, config.headers.get('Authorization')]);
+    if (answer === 'down') throw new AxiosError('offline', 'ERR_NETWORK', config);
+    return response(config, {});
+  };
+  await expect(closeAllSessions()).rejects.toMatchObject({ code: 'ERR_NETWORK' });
+  expect(memoryToken).toBe(token);
+  answer = 'ok';
+  await closeAllSessions();
+  expect(sent.at(-1)).toEqual(['/auth/logout', { allDevices: true }, 'Bearer ' + token]);
 });

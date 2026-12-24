@@ -193,6 +193,7 @@ class UserDataExportServiceTest {
                 .weeklyGoal(0.5)
                 .startDate(LocalDate.of(2026, 1, 1))
                 .kcal(2400)
+                .stepGoal(8000)
                 .macroStrategy("BALANCED")
                 .build();
         when(userSettingsRepository.findByUserEmail(TEST_EMAIL)).thenReturn(Optional.of(settings));
@@ -240,6 +241,7 @@ class UserDataExportServiceTest {
         assertThat(result.getUserSettings()).isNotNull();
         assertThat(result.getUserSettings().getGoalWeight()).isEqualTo(75.0);
         assertThat(result.getUserSettings().getKcal()).isEqualTo(2400);
+        assertThat(result.getUserSettings().getStepGoal()).isEqualTo(8000);
 
         // Verify strictly queried by user email
         verify(workoutRepository).findAllByUserEmailOrderByStartedAtDesc(TEST_EMAIL);

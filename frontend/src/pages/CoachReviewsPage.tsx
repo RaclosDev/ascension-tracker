@@ -6,7 +6,9 @@ import { ArrowRight, Search } from 'lucide-react';
 import { personName } from '../lib/coach/api';
 import { signalText, weeksWithoutCheckin } from '../lib/coach/clientStatus';
 import { shortDate } from '../lib/coach/home';
-import { clientHref, searchName, useCoachRoster } from '../lib/coach/workspace';
+import { clientHref, useCoachRoster } from '../lib/coach/workspace';
+import { useKeepReviewsWalk } from '../lib/coach/rosterWalk';
+import { matchesText } from '../utils/searchHelper';
 import {
   CoachPageHeader,
   CoachWorkspace,
@@ -41,8 +43,9 @@ function Reviews() {
     .filter((r) => weeksWithoutCheckin(r.status) > 0)
     .sort((a, b) => weeksWithoutCheckin(b.status) - weeksWithoutCheckin(a.status));
   const visible = (waiting ? missing : pending).filter((r) =>
-    searchName(personName(r.link.client)).includes(searchName(search.trim())),
+    matchesText(personName(r.link.client), search),
   );
+  useKeepReviewsWalk(params.toString(), agenda ? [] : visible.map((r) => r.link.linkId));
   const count = pending.reduce((n, row) => n + (row.status?.pendingReplies ?? 0), 0);
   // One request for the scores of every row, instead of each client's whole check-in history.
   // Asked for together with the roster and waited for: arriving later they made every row taller.

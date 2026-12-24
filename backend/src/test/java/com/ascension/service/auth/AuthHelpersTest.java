@@ -80,11 +80,13 @@ class AuthHelpersTest {
     }
 
     @Test
-    void throttleAllowsOneEmailPerAddressAndMinute() {
+    void throttleAllowsOneEmailOfEachKindPerAddressAndMinute() {
         AccountEmailThrottle throttle = new AccountEmailThrottle();
         String email = UUID.randomUUID() + "@example.com";
-        assertThat(throttle.tryAcquire(email)).isTrue();
-        assertThat(throttle.tryAcquire(email)).isFalse();
+        for (AccountEmailThrottle.Kind kind : AccountEmailThrottle.Kind.values()) {
+            assertThat(throttle.tryAcquire(kind, email)).isTrue();
+            assertThat(throttle.tryAcquire(kind, email)).isFalse();
+        }
     }
 
     @Test

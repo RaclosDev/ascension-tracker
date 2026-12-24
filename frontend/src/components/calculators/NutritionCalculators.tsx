@@ -13,9 +13,18 @@ import {
   calcBodyComposition,
 } from '../../utils/nutritionCalculators';
 import { InfoTip } from '@/components/ui/InfoTip';
+import { Select } from '@/components/ui/select';
 
-/** `own`: starts from the figures of whoever is signed in; a coach works out someone else's. */
-export default function NutritionCalculators({ own }: { own: boolean }) {
+const ACTIVITY = [
+  { value: '1.2', label: 'Sedentario' },
+  { value: '1.375', label: 'Ligero' },
+  { value: '1.55', label: 'Moderado' },
+  { value: '1.725', label: 'Alto' },
+  { value: '1.9', label: 'Muy alto' },
+];
+
+/** `own`: starts from the figures of whoever is signed in. `coach`: works out someone else's, and types them. */
+export default function NutritionCalculators({ own, coach }: { own: boolean; coach: boolean }) {
   const [sex, setSex] = useState<'M' | 'F'>('M');
   const [age, setAge] = useState<string>('');
   const [heightCm, setHeightCm] = useState<string>('');
@@ -74,6 +83,43 @@ export default function NutritionCalculators({ own }: { own: boolean }) {
   const measured = !!(pWaist && pNeck && pHeight && (sex === 'M' || pHip));
   const bodyComp = bfPct && pWeight ? calcBodyComposition(pWeight, bfPct) : null;
 
+  const field = (
+    id: string,
+    label: string,
+    value: string,
+    onChange: (value: string) => void,
+    placeholder: string,
+  ) => (
+    <div className="form-group">
+      <label className="form-label" htmlFor={id}>
+        {label}
+      </label>
+      <DecimalTextInput
+        id={id}
+        className="form-input"
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+    </div>
+  );
+  const sexField = (id: string) => (
+    <div className="form-group">
+      <label className="form-label" htmlFor={id}>
+        Sexo
+      </label>
+      <Select
+        id={id}
+        className="form-input"
+        value={sex}
+        onChange={(e) => setSex(e.target.value as 'M' | 'F')}
+      >
+        <option value="M">Hombre</option>
+        <option value="F">Mujer</option>
+      </Select>
+    </div>
+  );
+
   const kcal = (n: number) => formatNumber(Math.round(n));
   const one = (n: number) =>
     n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -92,13 +138,40 @@ export default function NutritionCalculators({ own }: { own: boolean }) {
               {kcal(tdee)} <small>kcal</small>
             </span>
             <span className="util-result-note tabular-nums">
-              En reposo gastas {kcal(bmr)} kcal (metabolismo basal).
+              En reposo {coach ? 'gasta' : 'gastas'} {kcal(bmr)} kcal (metabolismo basal).
             </span>
           </div>
         ) : (
           <p className="calc-intro">
-            Rellena sexo, edad, altura, peso y nivel de actividad en Ajustes.
+            {coach
+              ? 'Edad, altura y peso del atleta.'
+              : 'Rellena sexo, edad, altura, peso y nivel de actividad en Ajustes.'}
           </p>
+        )}
+        {coach && (
+          <div className="calc-fields">
+            {sexField('calc-tdee-sex')}
+            {field('calc-tdee-age', 'Edad', age, setAge, '30')}
+            {field('calc-tdee-height', 'Altura (cm)', heightCm, setHeightCm, '173')}
+            {field('calc-tdee-weight', 'Peso (kg)', weightKg, setWeightKg, '80,5')}
+            <div className="form-group calc-field-wide">
+              <label className="form-label" htmlFor="calc-tdee-activity">
+                Actividad
+              </label>
+              <Select
+                id="calc-tdee-activity"
+                className="form-input"
+                value={activityFactor}
+                onChange={(e) => setActivityFactor(e.target.value)}
+              >
+                {ACTIVITY.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
         )}
       </CalculatorCard>
 
@@ -128,12 +201,20 @@ export default function NutritionCalculators({ own }: { own: boolean }) {
           >
             {measured
               ? 'Esas medidas no cuadran. Revísalas.'
-              : sex === 'F'
-                ? 'Mide cintura, cuello y cadera para ver la estimación.'
-                : 'Mide cintura y cuello para ver la estimación.'}
+              : coach
+                ? 'Altura y medidas del atleta.'
+                : sex === 'F'
+                  ? 'Mide cintura, cuello y cadera para ver la estimación.'
+                  : 'Mide cintura y cuello para ver la estimación.'}
           </p>
         )}
         <div className="calc-fields">
+          {coach && (
+            <>
+              {sexField('calc-bf-sex')}
+              {field('calc-bf-height', 'Altura (cm)', heightCm, setHeightCm, '173')}
+            </>
+          )}
           <div className="form-group">
             <label className="form-label" htmlFor="calc-bf-waist">
               Cintura (cm)

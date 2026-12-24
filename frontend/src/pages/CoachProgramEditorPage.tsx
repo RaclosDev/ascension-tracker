@@ -1,6 +1,13 @@
 import { EditedProgram } from '@/components/coach/editor/prescribing';
 import { useUndoToast } from '@/components/coach/undoToast';
-import { defaultItem, useLibraryItems, useSaveLibraryItem } from '../lib/coach/library';
+import {
+  defaultItem,
+  programCategory,
+  programShelf,
+  SHELF_TAB,
+  useLibraryItems,
+  useSaveLibraryItem,
+} from '../lib/coach/library';
 import { renameDays } from '../lib/coach/weekBoard';
 import { putBack, tidySupersets } from '../lib/coach/superset';
 import { confirmAction } from '../lib/confirmation';
@@ -27,6 +34,7 @@ import {
   newExercise,
   programProblems,
   publishProblems,
+  tooManyDays,
   isProgramDraft,
   removeDay,
   setWeeks,
@@ -87,6 +95,7 @@ interface Place {
 }
 const sameProgram = (a: Program, b: Program) => JSON.stringify(a) === JSON.stringify(b);
 const isSession = (program: Program) => program.weeks === 1 && program.days.length === 1;
+const sizeOf = ({ weeks, days }: Program) => ({ weeks, dayCount: days.length });
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -127,13 +136,15 @@ export function ProgramEditor({
 }) {
   const navigate = useNavigate();
   const save = useSaveProgram();
-  const pending = save.isPending || publication?.pending;
+  /** Saved as a new program: what stays on screen, with nothing to touch, until its own page opens. */
+  const [created, setCreated] = useState<Program | null>(null);
+  const pending = save.isPending || publication?.pending || created !== null;
   const draft = useSessionDraft(
     `program:${scope ?? initial.id ?? `new:${initial.weeks}:${initial.days.length}`}`,
     initial,
     isProgramDraft,
   );
-  const program = draft.value;
+  const program = created ?? draft.value;
   const dirty = draft.dirty;
   const stale = dirty && program.updatedAt !== initial.updatedAt;
   const [asWeek, setAsWeek] = useState(false);
@@ -154,13 +165,20 @@ export function ProgramEditor({
   useEffect(() => {
     latest.current = program;
   });
+  /** False when it would not fit: everything stays as it was. */
   const edit = (change: (p: Program) => Program) => {
     const next = change(latest.current);
+    const many = tooManyDays(next);
+    if (many && next.days.length > latest.current.days.length) {
+      toast.error(many);
+      return false;
+    }
     // As in the planner: a day is called by its lift until the coach names it. A single session has its own name.
     const value = single ? next : renameDays(latest.current, next);
     latest.current = value;
     draft.setValue(value);
     setSaveError(null);
+    return true;
   };
 
   useEditHistory({
@@ -224,8 +242,20 @@ export function ProgramEditor({
           draft.clear();
           // A week with one session yet is still filed as a week.
           if (saved.id && !single && isSession(program))
-            file.mutate({ ...defaultItem('PROGRAM', saved.id), ...filed, category: 'WEEK' });
+            file.mutate({
+              ...defaultItem('PROGRAM', saved.id),
+              ...filed,
+              id: saved.id,
+              category: 'WEEK',
+            });
+          // Another size is another shelf: where it was filed was for the one before.
+          else if (saved.id && filed && !asCopy) {
+            const size = programCategory(sizeOf(program));
+            if (size !== programCategory(sizeOf(initial)) && filed.category !== size)
+              file.mutate({ ...filed, category: size });
+          }
           if (saved.id && program.id !== saved.id) {
+            setCreated(saved);
             navigate(`/entrenador/programas/${saved.id}`, { replace: true });
           }
         },
@@ -289,10 +319,9 @@ export function ProgramEditor({
       .querySelector<HTMLInputElement>('.program-ex-panel input[aria-label^="Buscar ejercicio"]')
       ?.focus();
   };
-  // Back to the library tab this resource is filed under by its size.
-  const library = `/entrenador/planificacion${
-    program.weeks > 1 ? '?pestana=programas' : program.days.length > 1 ? '?pestana=semanas' : ''
-  }`;
+  // Back to the library tab it is in: as it was saved, not as it is being written.
+  const tab = SHELF_TAB[programShelf(sizeOf(program.id ? initial : program), filed)];
+  const library = `/entrenador/planificacion${tab === 'sesiones' ? '' : `?pestana=${tab}`}`;
 
   return (
     <div className="fade-in pb-16 program-editor">
@@ -355,6 +384,7 @@ export function ProgramEditor({
             type="button"
             className="btn btn-secondary"
             aria-pressed={preview}
+            disabled={!!pending}
             onClick={() => setPreview(!preview)}
           >
             {preview ? 'Volver al editor' : 'Vista previa'}
@@ -532,6 +562,13 @@ export function ProgramEditor({
                         (w) => (step ? w > currentWeek : w !== currentWeek),
                       )
                     : [to];
+                const copied = (p: Program) =>
+                  targets.reduce((next, w) => copyWeek(next, currentWeek, w, step), p);
+                const many = tooManyDays(copied(program), weekDays.length);
+                if (many) {
+                  toast.error(many);
+                  return;
+                }
                 const filled = targets.filter((w) => program.days.some((d) => d.week === w));
                 if (
                   filled.length &&
@@ -546,7 +583,7 @@ export function ProgramEditor({
                   }))
                 )
                   return;
-                edit((p) => targets.reduce((next, w) => copyWeek(next, currentWeek, w, step), p));
+                if (!edit(copied)) return;
                 if (to === 'all')
                   toast.success(
                     `Semana ${currentWeek} copiada a ${step ? 'las siguientes' : 'todas las demás'}`,
@@ -672,10 +709,10 @@ export function ProgramEditor({
                             }))
                           )
                             return;
-                          edit((p) => copyDay(p, { week: currentWeek, dayIndex }, to));
-                          toast.success(
-                            `Copiado a semana ${to.week}, ${WEEKDAY_LABELS[to.dayIndex - 1]}`,
-                          );
+                          if (edit((p) => copyDay(p, { week: currentWeek, dayIndex }, to)))
+                            toast.success(
+                              `Copiado a semana ${to.week}, ${WEEKDAY_LABELS[to.dayIndex - 1]}`,
+                            );
                         }}
                       />
                     </div>

@@ -24,6 +24,7 @@ import {
 } from '@/lib/coach/nutritionDraft';
 import { Select } from '@/components/ui/select';
 import { formatNumber } from '../../utils/formatNumber';
+import { matchesText } from '../../utils/searchHelper';
 import { readDecimal, showDecimal } from '../../utils/decimalText';
 import { PlanFoodSearch } from './PlanFoodSearch';
 
@@ -295,15 +296,7 @@ function DayMeals({
   // The meal whose recipes are laid out under its search box: one at a time.
   const [choosing, setChoosing] = useState<string | null>(null);
   const searchable = recipes.length > 5;
-  const plain = (text: string) =>
-    text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-  const matches = (id: string) => {
-    const query = plain(find[id] ?? '').trim();
-    return recipes.filter((r) => plain(r.name).includes(query));
-  };
+  const matches = (id: string) => recipes.filter((r) => matchesText(r.name, find[id] ?? ''));
   const recipeFacts = (r: CoachRecipe) =>
     `${formatNumber(mealNutrition(r, 1).kcal)} kcal · P ${formatNumber(r.protein)} H ${formatNumber(r.carbs)} G ${formatNumber(r.fat)}`;
   const pickRecipe = (id: string, recipeId: string) => {

@@ -20,6 +20,7 @@ import { SettingsWorkoutSection } from '../components/settings/SettingsWorkoutSe
 import { SettingsExercisesSection } from '../components/settings/SettingsExercisesSection';
 import { SettingsDataSection } from '../components/settings/SettingsDataSection';
 import { SettingsConsentCard } from '../components/settings/SettingsConsentCard';
+import { SettingsAccessCard } from '../components/settings/SettingsAccessCard';
 import { PasskeysCard } from '../components/settings/PasskeysCard';
 import { apiErrorMessage, useCoachProfile } from '../lib/coach/api';
 import { useMyNutritionPlan } from '../lib/coach/nutritionPlan';
@@ -30,6 +31,7 @@ import { focusInvalid } from '../utils/focusInvalid';
 import { SettingsCoachSection } from '../components/settings/SettingsCoachSection';
 import { SettingsModulesSection } from '../components/settings/SettingsModulesSection';
 import { useLeaveGuard } from '../hooks/use-leave-guard';
+import { useKept } from '../hooks/useSessionDraft';
 import { useAuth } from '../context/AuthContext';
 import { isReauthCancelled } from '../auth/reauthRequest';
 import { hasBodyTracking, hasNutrition } from '../lib/appModules';
@@ -73,6 +75,7 @@ export interface SettingsForm {
   startWeight?: string | number;
   goalWeight?: string | number;
   weeklyGoal?: string | number;
+  stepGoal?: number | null;
   currentWeight?: number;
   [key: string]: unknown;
 }
@@ -96,6 +99,7 @@ function formFrom(saved: Partial<SettingsForm>, healthDenied: boolean): Settings
     heightCm: saved.heightCm || '',
     sex: saved.sex || 'M',
     activityFactor: saved.activityFactor || '1.2',
+    stepGoal: saved.stepGoal ?? 0,
   };
 }
 
@@ -120,6 +124,7 @@ const MACRO_FIELDS = [
   'customCarbsPct',
   'goalWeight',
   'weeklyGoal',
+  'stepGoal',
 ] as const;
 
 type PersonalField = 'age' | 'heightCm' | 'startWeight' | 'goalWeight' | 'weeklyGoal';
@@ -163,14 +168,44 @@ function personalErrors(form: SettingsForm, saved: SettingsForm | null) {
 /** What is typed and not saved yet stays over what has just come: the sections share one form. */
 function keepTyped(typed: SettingsForm, before: SettingsForm, now: SettingsForm): SettingsForm {
   const next = { ...now };
-  for (const field of new Set([...PERSONAL_FIELDS, ...MACRO_FIELDS]))
+  for (const field of DRAFT_FIELDS)
     if (String(typed[field] ?? '') !== String(before[field] ?? ''))
       Object.assign(next, { [field]: typed[field] });
   return next;
 }
 
+const differing = <F extends string>(a: SettingsForm, b: SettingsForm, fields: readonly F[]) =>
+  fields.filter((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
 const differs = (a: SettingsForm, b: SettingsForm, fields: readonly string[]) =>
-  fields.some((field) => String(a[field] ?? '') !== String(b[field] ?? ''));
+  differing(a, b, fields).length > 0;
+
+const DRAFT_FIELDS: readonly string[] = [...new Set([...PERSONAL_FIELDS, ...MACRO_FIELDS])];
+type Typed = Record<string, string | number>;
+const isTyped = (value: unknown): value is Typed =>
+  !!value &&
+  typeof value === 'object' &&
+  Object.entries(value).every(
+    ([field, typed]) =>
+      DRAFT_FIELDS.includes(field) && (typeof typed === 'string' || typeof typed === 'number'),
+  );
+
+const WEIGHT_PLAN_FIELDS = ['goalWeight', 'weeklyGoal', 'stepGoal'] as const;
+const WHOLE_FIELDS: readonly string[] = ['age', 'heightCm'];
+const TEXT_FIELDS: readonly string[] = ['sex', 'startDate'];
+
+/** The fields as the server takes them; an empty one is not sent, and the server keeps its own. */
+function toSend(form: SettingsForm, fields: readonly string[]) {
+  const sent: Record<string, string | number> = {};
+  for (const field of fields) {
+    const text = String(form[field] ?? '').trim();
+    const figure = parseFloat(text.replace(',', '.'));
+    if (TEXT_FIELDS.includes(field)) {
+      if (text) sent[field] = text;
+    } else if (!Number.isNaN(figure))
+      sent[field] = WHOLE_FIELDS.includes(field) ? Math.trunc(figure) : figure;
+  }
+  return sent;
+}
 
 /** The sections share one form: going from one to another loses nothing. */
 const inSettings = (to: URL) => to.pathname === window.location.pathname;
@@ -180,7 +215,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  // What is saved here goes back whole: the form starts from what the server has, not from the last visit.
+  // What is typed is told apart from what the server has: the form does not start from the last visit.
   const cached = queryClient.getQueryState<Partial<SettingsForm> | null>(['settings']);
   const cachedSettings =
     cached && !isFromLastVisit(cached.dataUpdatedAt) ? (cached.data ?? undefined) : undefined;
@@ -265,17 +300,14 @@ export default function SettingsPage() {
   const handleExportData = async () => {
     try {
       const weights = await api.get('/weights').then((res) => res.data);
-      let csvContent = 'data:text/csv;charset=utf-8,Date,Weight\n';
+      let csvContent = 'data:text/csv;charset=utf-8,Fecha,Peso\n';
       weights.forEach((row: { date: string; weight: number }) => {
         csvContent += `${row.date},${row.weight}\n`;
       });
       const encodedUri = encodeURI(csvContent);
       const link = document.createElement('a');
       link.setAttribute('href', encodedUri);
-      link.setAttribute(
-        'download',
-        `ascension_weights_${new Date().toISOString().split('T')[0]}.csv`,
-      );
+      link.setAttribute('download', `ascension-peso-${new Date().toISOString().split('T')[0]}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -322,8 +354,8 @@ export default function SettingsPage() {
   const handleExportPhotos = async () => {
     try {
       setIsExportingPhotos(true);
-      await exportUserPhotos();
-      toast.success('Fotos descargadas');
+      if (await exportUserPhotos()) toast.success('Fotos descargadas');
+      else toast('Todavía no tienes fotos que descargar');
     } catch (error) {
       if (isReauthCancelled(error)) return;
       toast.error(apiErrorMessage(error, 'No se han podido descargar las fotos'));
@@ -345,6 +377,11 @@ export default function SettingsPage() {
     applyThemeColor(color);
   };
 
+  // What is half typed outlives an expired session or a reload, until it is saved or left behind.
+  const { read: readTyped, keep: keepTypedDraft } = useKept('settings', isTyped);
+  const [typedBefore] = useState(readTyped);
+  const keepDraft = useRef(keepTypedDraft);
+  const [formReady, setFormReady] = useState(false);
   // What each field had when it was last read or saved: what differs from it is still to be saved.
   const settled = useRef<SettingsForm | null>(null);
   const settle = (fields: readonly string[]) => {
@@ -360,9 +397,18 @@ export default function SettingsPage() {
       const before = settled.current;
       settled.current = now;
       setSettings(querySettings as SettingsForm);
-      setForm((typed) => (before ? keepTyped(typed, before, now) : now));
+      setForm((typed) => (before ? keepTyped(typed, before, now) : { ...now, ...typedBefore }));
+      setFormReady(true);
     }
-  }, [querySettings, healthDenied]);
+  }, [querySettings, healthDenied, typedBefore]);
+
+  const unsaved = savedForm ? differing(form, savedForm, DRAFT_FIELDS) : [];
+  const draft = unsaved.length
+    ? JSON.stringify(Object.fromEntries(unsaved.map((field) => [field, form[field] ?? ''])))
+    : null;
+  useEffect(() => {
+    if (formReady) keepDraft.current(draft === null ? null : (JSON.parse(draft) as Typed));
+  }, [draft, formReady]);
 
   /** After a save: what did not change on the server gives no new answer, and the form would stay as it was. */
   const reread = async () => {
@@ -372,13 +418,6 @@ export default function SettingsPage() {
     const now = formFrom(data, healthDenied);
     settled.current = now;
     setForm((typed) => keepTyped(typed, before, now));
-  };
-
-  const parseSafeFloat = (val: string | number | null | undefined, fallback: number = 0) => {
-    if (val === null || val === undefined || val === '') return fallback;
-    const normalized = String(val).replace(',', '.').trim();
-    const parsed = parseFloat(normalized);
-    return isNaN(parsed) ? fallback : parsed;
   };
 
   const handleSavePersonal = async () => {
@@ -391,18 +430,13 @@ export default function SettingsPage() {
       return;
     }
     try {
-      await api.put('/settings', {
-        startWeight: parseSafeFloat(form.startWeight, Number(effectiveSettings?.startWeight || 0)),
-        goalWeight: parseSafeFloat(form.goalWeight, Number(effectiveSettings?.goalWeight || 0)),
-        weeklyGoal: parseSafeFloat(form.weeklyGoal, Number(effectiveSettings?.weeklyGoal || 0)),
-        startDate: form.startDate || effectiveSettings?.startDate || '',
-        age: form.age ? parseInt(String(form.age), 10) : null,
-        heightCm: form.heightCm ? parseInt(String(form.heightCm), 10) : null,
-        sex: form.sex,
-        activityFactor: form.activityFactor ? parseFloat(String(form.activityFactor)) : null,
-        // El servidor exige las calorías en cada guardado: van las que ya había, no las del formulario.
-        kcal: Math.round(parseSafeFloat(effectiveSettings?.kcal, 2000)),
-      });
+      // Only what has been changed here: the rest may be newer on the server, from another device.
+      const changed = savedForm ? differing(form, savedForm, PERSONAL_FIELDS) : PERSONAL_FIELDS;
+      // Shown chosen although the server has none: saved with the rest, as it is on screen.
+      const preset = healthDenied
+        ? []
+        : (['sex', 'activityFactor'] as const).filter((field) => !effectiveSettings?.[field]);
+      await api.put('/settings', toSend(form, [...changed, ...preset]));
       toast.success('Datos personales guardados');
       settle(PERSONAL_FIELDS);
       await reread();
@@ -438,14 +472,9 @@ export default function SettingsPage() {
       }
     }
     try {
-      await api.put('/settings', {
-        // Required in every save, and of the other section: the ones there are, not what is half typed.
-        startWeight: Number(effectiveSettings?.startWeight || 0),
-        goalWeight: parseSafeFloat(form.goalWeight, Number(effectiveSettings?.goalWeight || 0)),
-        weeklyGoal: parseSafeFloat(form.weeklyGoal, Number(effectiveSettings?.weeklyGoal || 0)),
-        startDate: effectiveSettings?.startDate || '',
-        ...payload,
-      });
+      // The goal, the pace and the steps only go if «Plan de peso» has changed them here.
+      const goal = savedForm ? differing(form, savedForm, WEIGHT_PLAN_FIELDS) : [];
+      await api.put('/settings', { ...toSend(form, goal), ...payload });
       toast.success('Objetivos de macros guardados');
       settle(MACRO_FIELDS);
       await reread();
@@ -473,7 +502,7 @@ export default function SettingsPage() {
     return id !== 'plan' || hasNutrition(appModules) || hasBodyTracking(appModules);
   });
 
-  useLeaveGuard(personalDirty || macrosDirty, inSettings);
+  useLeaveGuard(personalDirty || macrosDirty, inSettings, () => keepDraft.current(null));
 
   // Nothing on the device and nothing on its way: without a network it stayed blank.
   if ((isError || fetchStatus === 'paused') && !effectiveSettings) {
@@ -592,8 +621,8 @@ export default function SettingsPage() {
                   ? personalDirty
                     ? savePersonal
                     : undefined
-                  : (kcal, goalWeight) => {
-                      setForm({ ...form, kcal, goalWeight });
+                  : (kcal, goalWeight, _pace, stepGoal) => {
+                      setForm({ ...form, kcal, goalWeight, stepGoal });
                       goToSection('macros');
                       toast.success(
                         `Calorías aplicadas (${formatNumber(kcal)} kcal). Recuerda pulsar «Guardar macros» para confirmar los cambios.`,
@@ -663,6 +692,7 @@ export default function SettingsPage() {
 
       {activeSection === 'coach' && <SettingsCoachSection />}
 
+      {activeSection === 'data' && <SettingsAccessCard />}
       {activeSection === 'data' && <PasskeysCard />}
       {activeSection === 'data' && <SettingsConsentCard />}
       {activeSection === 'data' && (

@@ -22,7 +22,6 @@ import { SERVICE_LABELS } from '../lib/coach/setup';
 import {
   activityText,
   clientHref,
-  searchName,
   useCoachRoster,
   NEXT_WEEK,
   weekPending,
@@ -36,6 +35,7 @@ import {
 import { PendingInvitations } from '../components/coach/CoachInvitations';
 import { useFormerClients } from '../lib/coach/api';
 import { QueryErrorNotice } from '../components/QueryErrorNotice';
+import { matchesText } from '../utils/searchHelper';
 import { ClientAvatar } from '../components/coach/ClientAvatar';
 import { RosterWeek } from '../components/coach/RosterWeek';
 import { SortHead } from '../components/coach/SortHead';
@@ -114,7 +114,13 @@ const checkinRank = ({ status }: CoachRow) =>
         : status.lastCheckin
           ? 2
           : 3;
-const SORTS: { value: string; label: string; compare?: (a: CoachRow, b: CoachRow) => number }[] = [
+const SORTS: {
+  value: string;
+  label: string;
+  compare?: (a: CoachRow, b: CoachRow) => number;
+  /** Nothing to order them by: last both ways. */
+  blank?: (row: CoachRow) => boolean;
+}[] = [
   { value: 'priority', label: 'Prioridad' },
   {
     value: 'name',
@@ -124,26 +130,28 @@ const SORTS: { value: string; label: string; compare?: (a: CoachRow, b: CoachRow
   {
     value: 'week',
     label: 'Semana siguiente',
+    blank: (row) => !trains(row) || !row.status?.nextWeekStatus,
     compare: (a, b) =>
-      (a.status?.nextWeekStatus ? WEEK_RANK[a.status.nextWeekStatus] : 4) -
-      (b.status?.nextWeekStatus ? WEEK_RANK[b.status.nextWeekStatus] : 4),
+      WEEK_RANK[a.status?.nextWeekStatus ?? 'MISSING'] -
+      WEEK_RANK[b.status?.nextWeekStatus ?? 'MISSING'],
   },
   {
     value: 'activity',
     label: 'Último registro',
+    blank: (row) => !row.status?.lastActivity,
     compare: (a, b) => (a.status?.lastActivity ?? '').localeCompare(b.status?.lastActivity ?? ''),
   },
   {
-    // Whoever moved most, either way, first; the athletes without weigh-ins last.
+    // Whoever lost most first.
     value: 'weight',
     label: 'Cambio de peso',
-    compare: (a, b) =>
-      Number(a.status?.weightChange == null) - Number(b.status?.weightChange == null) ||
-      (a.status?.weightChange ?? 0) - (b.status?.weightChange ?? 0),
+    blank: (row) => !row.link.permissions.body || row.status?.weightChange == null,
+    compare: (a, b) => (a.status?.weightChange ?? 0) - (b.status?.weightChange ?? 0),
   },
   {
     value: 'checkin',
     label: 'Último seguimiento',
+    blank: (row) => checkinRank(row) > 2,
     compare: (a, b) =>
       checkinRank(a) - checkinRank(b) ||
       (a.status?.lastCheckin ?? '').localeCompare(b.status?.lastCheckin ?? ''),
@@ -204,13 +212,16 @@ function Clients() {
   const sort = SORTS.find((s) => s.value === params.get('orden')) ?? SORTS[0];
   const reversed = params.get('sentido') === 'desc';
   const visible = rows.filter(
-    (r) =>
-      filter.matches(r) &&
-      searchName(personName(r.link.client)).includes(searchName(search.trim())),
+    (r) => filter.matches(r) && matchesText(personName(r.link.client), search),
   );
   const holding = sort.compare ? !ready && status.isPending : orderPending;
-  if (sort.compare) visible.sort(sort.compare);
-  if (reversed) visible.reverse();
+  const { compare, blank } = sort;
+  if (compare)
+    visible.sort(
+      (a, b) =>
+        Number(!!blank?.(a)) - Number(!!blank?.(b)) || (reversed ? compare(b, a) : compare(a, b)),
+    );
+  else if (reversed) visible.reverse();
   /** A column head orders by its column; pressed again, it turns the order round. */
   const column = (value: string, label: string) => {
     const active = sort.value === value;
@@ -281,6 +292,120 @@ function Clients() {
   const registerHref = (linkId: string) =>
     `/entrenador/atletas/${encodeURIComponent(linkId)}/registro?${new URLSearchParams({ lista: listQuery })}`;
   const count = (f: Filter) => (f === ALL || known(f) ? ` (${rows.filter(f.matches).length})` : '');
+  /** Everybody again, without leaving the view or the week at hand. */
+  const showAll = () => {
+    if (!weekView) return clear();
+    update('q', '');
+    update('filtro', '');
+  };
+  // Shared by the two views: the same search and the same filter, whichever is open.
+  const toolbar = (
+    <>
+      <div className="coach-list-controls coach-roster-toolbar">
+        <label className="coach-search">
+          <Search size={18} aria-hidden />
+          <span className="sr-only">Buscar {who.one}</span>
+          <input
+            type="search"
+            placeholder="Buscar por nombre"
+            value={search}
+            onChange={(e) => update('q', e.target.value)}
+          />
+        </label>
+        <label className="coach-sort">
+          <span>Mostrar</span>
+          <select
+            aria-label={`Filtrar ${who.many}`}
+            data-tour="roster-filter"
+            value={filter.value}
+            onChange={(e) => update('filtro', e.target.value)}
+          >
+            <option value="">
+              {ALL.label}
+              {count(ALL)}
+            </option>
+            <optgroup label="Por estado">
+              {STATE_FILTERS.filter(
+                (f) => showsTraining || (f.value !== 'nextWeek' && f.value !== 'noProgram'),
+              ).map((f) => (
+                <option key={f.value} value={f.value} disabled={!known(f)}>
+                  {f.label}
+                  {count(f)}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Por servicio">
+              {SERVICE_FILTERS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                  {count(f)}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+        </label>
+        {/* The week has its own order, by its columns. */}
+        {!weekView && (
+          <label className="coach-sort">
+            <span>Ordenar</span>
+            <Select
+              value={sort.value}
+              onChange={(e) => {
+                update('orden', e.target.value);
+                update('sentido', '');
+              }}
+            >
+              {SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
+      </div>
+      {status.isError && (
+        <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
+      )}
+      {/* Loading is announced, not drawn: a line here pushed the table down when it went away. */}
+      {!ready && !status.isError && status.isPending && (
+        <p role="status" className="sr-only">
+          Cargando seguimiento…
+        </p>
+      )}
+      {!ready && !status.isError && !status.isPending && (
+        <p role="status">El seguimiento de algunos {who.many} no está disponible.</p>
+      )}
+      {filter.value === 'noProgram' && (
+        <p className="coach-description">
+          {who.Many} con servicio de entrenamiento acordado, permiso para pautarlo y sin programa
+          activo.
+        </p>
+      )}
+    </>
+  );
+  const unknown = !known(filter) && STATE_FILTERS.includes(filter) && (
+    <p>
+      Espera a que cargue el seguimiento o{' '}
+      <button type="button" className="coach-text-button" onClick={() => update('filtro', '')}>
+        ver todos los {who.many}
+      </button>
+      .
+    </p>
+  );
+  // A small sentence that repeats what was looked for, not a headline.
+  const none = visible.length === 0 && (
+    <div className="card coach-empty-inline">
+      <p>
+        {search.trim()
+          ? `Ningún ${who.one} coincide con «${search.trim()}»${filter !== ALL ? ' en este filtro' : ''}.`
+          : `No hay ${who.many} en este filtro.`}
+      </p>
+      <button type="button" className="btn btn-secondary" onClick={showAll}>
+        {search.trim() && filter === ALL ? 'Limpiar búsqueda' : 'Limpiar filtros'}
+      </button>
+    </div>
+  );
 
   return (
     <>
@@ -308,11 +433,16 @@ function Clients() {
           <p>Invita a tu primer {who.one} para empezar a trabajar juntos.</p>
         </section>
       ) : weekView ? (
-        <RosterWeek
-          clients={rows.map((r) => r.link)}
-          statuses={new Map(rows.map((r) => [r.link.linkId, r.status]))}
-          href={href}
-        />
+        <>
+          {toolbar}
+          <RosterWeek
+            clients={visible.map((r) => r.link)}
+            everyone={rows.map((r) => r.link.linkId)}
+            instead={unknown || none}
+            statuses={new Map(rows.map((r) => [r.link.linkId, r.status]))}
+            href={href}
+          />
+        </>
       ) : (
         <>
           {/* The tiles hold their place while the status loads: the list below does not drop. */}
@@ -347,104 +477,11 @@ function Clients() {
               )}
             </ul>
           }
-          <div className="coach-list-controls coach-roster-toolbar">
-            <label className="coach-search">
-              <Search size={18} aria-hidden />
-              <span className="sr-only">Buscar {who.one}</span>
-              <input
-                type="search"
-                placeholder="Buscar por nombre"
-                value={search}
-                onChange={(e) => update('q', e.target.value)}
-              />
-            </label>
-            <label className="coach-sort">
-              <span>Mostrar</span>
-              <select
-                aria-label={`Filtrar ${who.many}`}
-                data-tour="roster-filter"
-                value={filter.value}
-                onChange={(e) => update('filtro', e.target.value)}
-              >
-                <option value="">
-                  {ALL.label}
-                  {count(ALL)}
-                </option>
-                <optgroup label="Por estado">
-                  {STATE_FILTERS.filter(
-                    (f) => showsTraining || (f.value !== 'nextWeek' && f.value !== 'noProgram'),
-                  ).map((f) => (
-                    <option key={f.value} value={f.value} disabled={!known(f)}>
-                      {f.label}
-                      {count(f)}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Por servicio">
-                  {SERVICE_FILTERS.map((f) => (
-                    <option key={f.value} value={f.value}>
-                      {f.label}
-                      {count(f)}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-            </label>
-            <label className="coach-sort">
-              <span>Ordenar</span>
-              <Select value={sort.value} onChange={(e) => update('orden', e.target.value)}>
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          </div>
-          {status.isError && (
-            <QueryErrorNotice retry={() => void status.refetch()} pending={status.isFetching} />
-          )}
-          {/* Loading is announced, not drawn: a line here pushed the table down when it went away. */}
-          {!ready && !status.isError && status.isPending && (
-            <p role="status" className="sr-only">
-              Cargando seguimiento…
-            </p>
-          )}
-          {!ready && !status.isError && !status.isPending && (
-            <p role="status">El seguimiento de algunos {who.many} no está disponible.</p>
-          )}
-          {filter.value === 'noProgram' && (
-            <p className="coach-description">
-              {who.Many} con servicio de entrenamiento acordado, permiso para pautarlo y sin
-              programa activo.
-            </p>
-          )}
-          {!known(filter) && STATE_FILTERS.includes(filter) ? (
-            <p>
-              Espera a que cargue el seguimiento o{' '}
-              <button
-                type="button"
-                className="coach-text-button"
-                onClick={() => update('filtro', '')}
-              >
-                ver todos los {who.many}
-              </button>
-              .
-            </p>
-          ) : visible.length === 0 ? (
-            // A small sentence that repeats what was looked for, not a headline.
-            <div className="roster-split">
-              <div className="card coach-empty-inline">
-                <p>
-                  {search.trim()
-                    ? `Ningún ${who.one} coincide con «${search.trim()}»${filter !== ALL ? ' en este filtro' : ''}.`
-                    : `No hay ${who.many} en este filtro.`}
-                </p>
-                <button type="button" className="btn btn-secondary" onClick={clear}>
-                  {search.trim() && filter === ALL ? 'Limpiar búsqueda' : 'Limpiar filtros'}
-                </button>
-              </div>
-            </div>
+          {toolbar}
+          {unknown ? (
+            unknown
+          ) : none ? (
+            <div className="roster-split">{none}</div>
           ) : (
             <>
               {/* With nothing filtered the count repeats «Todos los clientes (10)»: only a screen reader hears it. */}

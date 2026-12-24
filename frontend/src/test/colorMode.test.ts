@@ -41,7 +41,7 @@ describe('colorMode', () => {
     expect(localStorage.getItem(COLOR_MODE_KEY)).toBe('light');
     expect(document.documentElement.dataset.mode).toBe('light');
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe(
-      '#e6e0d3',
+      '#f5f5f7',
     );
   });
 });

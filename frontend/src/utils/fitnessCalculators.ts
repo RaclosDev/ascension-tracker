@@ -1,4 +1,7 @@
-/** Funciones puras de gasto energético biomecánico (modelo de Weyand). */
+/** Gasto energético al andar (modelo de Weyand) y al correr (ecuación del ACSM). */
+
+/** Desde 7,2 km/h se corre: el modelo de Weyand es de caminata y ahí se dispara. */
+const RUNNING_MPS = 2;
 
 export interface WeyandStepsParams {
   weightKg: number;
@@ -32,7 +35,7 @@ export function calculateWeyandMetabolic(params: WeyandMetabolicParams): WeyandM
   }
 
   const v = distanceM / totalSeconds;
-  const vo2 = 7.35 + (5.97 * (v * v)) / heightM;
+  const vo2 = v >= RUNNING_MPS ? 0.2 * v * 60 + 3.5 : 7.35 + (5.97 * (v * v)) / heightM;
   const o2PerMin = (vo2 * weightKg) / 1000;
   const kcalPerMin = o2PerMin * 5;
   const totalKcal = kcalPerMin * (totalSeconds / 60);

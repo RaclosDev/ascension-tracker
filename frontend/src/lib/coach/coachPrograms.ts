@@ -77,6 +77,8 @@ export interface ProgramSummary {
 }
 
 export const MAX_WEEKS = 52;
+/** Training days the server takes in one program. */
+const MAX_DAYS = 140;
 export const MAX_EXERCISES_PER_DAY = 30;
 export { WEEKDAY_LABELS } from './weekdays';
 
@@ -224,10 +226,18 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
   return next;
 }
 
+/** Why there are too many training days, or null; with what would fit at `perWeek` of them. */
+export const tooManyDays = ({ days }: Program, perWeek?: number) =>
+  days.length > MAX_DAYS
+    ? `Un bloque admite hasta ${MAX_DAYS} días de entreno y este tendría ${days.length}.${perWeek ? ` Con ${perWeek} por semana caben ${Math.floor(MAX_DAYS / perWeek)} semanas.` : ''}`
+    : null;
+
 /** Problems the backend would reject, in Spanish, so the coach sees them before saving. */
 export function programProblems(program: Program): string[] {
   const problems: string[] = [];
   if (!program.name.trim()) problems.push('Ponle un nombre.');
+  const many = tooManyDays(program);
+  if (many) problems.push(many);
   for (const day of program.days) {
     const where = `Semana ${day.week}, ${WEEKDAY_LABELS[day.dayIndex - 1]}`;
     if (!day.name.trim()) problems.push(`${where}: el día necesita un nombre.`);
@@ -276,7 +286,8 @@ export function isProgramDraft(value: unknown): value is Program {
     (p.updatedAt == null || typeof p.updatedAt === 'string') &&
     (p.status === 'DRAFT' || p.status === 'READY' || p.status === undefined) &&
     Array.isArray(p.days) &&
-    p.days.length <= 140 &&
+    // Every slot of every week: a draft over the server's limit is mended, not thrown away.
+    p.days.length <= MAX_WEEKS * 7 &&
     p.days.every((day: unknown) => {
       if (!day || typeof day !== 'object') return false;
       const d = day as Record<string, unknown>;

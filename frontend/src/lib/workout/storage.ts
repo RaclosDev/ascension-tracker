@@ -1,7 +1,13 @@
 import { useSyncExternalStore } from 'react';
-import { get, set, del } from 'idb-keyval';
+import { get as read, set as save, del as remove } from 'idb-keyval';
 import type { StateStorage } from 'zustand/middleware';
+import { DEMO } from '../../demo/mode';
 import { validatePersistedWorkout } from './persistedState';
+
+// The demo's session lives in memory: it never reaches the storage the real account uses on this device.
+const get = <T>(name: string) => (DEMO ? Promise.resolve(undefined) : read<T>(name));
+const set = (name: string, value: string) => (DEMO ? Promise.resolve() : save(name, value));
+const del = (name: string) => (DEMO ? Promise.resolve() : remove(name));
 
 let persistenceError: string | null = null;
 const listeners = new Set<() => void>();
@@ -20,7 +26,7 @@ const TAB_ID = Math.random().toString(36).slice(2);
 const remoteListeners = new Set<(name: string) => void>();
 let channel: BroadcastChannel | null = null;
 try {
-  if (typeof BroadcastChannel !== 'undefined') {
+  if (!DEMO && typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel('ascension-workout-sync');
     channel.onmessage = (event: MessageEvent<{ name?: unknown; from?: unknown }>) => {
       const { name, from } = event.data ?? {};
@@ -59,7 +65,7 @@ const canonical = (value: string): string => {
 export const workoutAccountKey = (email: string) =>
   `${ACCOUNT_PREFIX}${encodeURIComponent(email.trim().toLowerCase())}`;
 export const registerLegacyWorkoutOwner = (email: string | null) => {
-  if (legacyOwner !== undefined) return;
+  if (DEMO || legacyOwner !== undefined) return;
   try {
     const stored = localStorage.getItem(LEGACY_OWNER_KEY);
     legacyOwner = stored

@@ -35,7 +35,7 @@ interface TrackingEntryModalProps {
   onDelete: () => void;
   onClose: () => void;
   /** Daily steps a coach asked for, shown under the steps field. */
-  stepGoal?: { steps: number; coach: string } | null;
+  stepGoal?: { steps: number; coach?: string } | null;
 }
 
 export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
@@ -128,7 +128,7 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
               deltas={stepsDeltas}
               onDelta={(step) => onDeltaAdjust('steps', step)}
             />
-            <CoachStepGoal goal={stepGoal} />
+            <StepGoal goal={stepGoal} />
 
             <p className="te-kcal">
               <Apple size={16} aria-hidden="true" />
@@ -207,12 +207,13 @@ export const TrackingEntryModal: React.FC<TrackingEntryModalProps> = ({
   );
 };
 
-/** The daily steps a coach asked for, under the steps the athlete is logging. */
-function CoachStepGoal({ goal }: { goal?: { steps: number; coach: string } | null }) {
+/** The daily steps asked by a coach, or by their own plan, under the ones being logged. */
+function StepGoal({ goal }: { goal?: { steps: number; coach?: string } | null }) {
   if (!goal) return null;
   return (
     <p className="te-goal">
-      Objetivo de {goal.coach}: <strong>{formatNumber(goal.steps)} pasos al día</strong>
+      Objetivo{goal.coach && ` de ${goal.coach}`}:{' '}
+      <strong>{formatNumber(goal.steps)} pasos al día</strong>
     </p>
   );
 }

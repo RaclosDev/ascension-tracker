@@ -5,6 +5,8 @@ import { calcStepsFromKcal, calcStepsKcal, KCAL_PER_KG_FAT } from './nutritionCa
 export const LEAST_KCAL = { F: 1200, M: 1500 };
 /** Nor to walk more than this, about three hours a day. */
 export const MOST_STEPS = 20_000;
+/** Fewer than these are no goal: any day has them, and the server takes none under it. */
+export const LEAST_STEP_GOAL = 1000;
 /** A share of the weight per week: from here on, what goes is muscle too. */
 const QUICK_PCT = 1;
 const HARSH_PCT = 1.5;

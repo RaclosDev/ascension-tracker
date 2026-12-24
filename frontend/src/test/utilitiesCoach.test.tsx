@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,5 +59,30 @@ describe('UtilitiesPage', () => {
     expect(screen.queryByText(/80 kg/)).toBeNull();
     expect((screen.getByLabelText('Peso corporal (kg)') as HTMLInputElement).value).toBe('');
     expect(document.body.innerHTML).not.toContain('value="178"');
+  });
+
+  it('lets a coach work out an athlete’s maintenance calories', async () => {
+    open(true);
+    const type = (id: string, value: string) =>
+      fireEvent.change(document.getElementById(id)!, { target: { value } });
+    await waitFor(() => expect(document.getElementById('calc-tdee-age')).not.toBeNull());
+    type('calc-tdee-age', '30');
+    type('calc-tdee-height', '180');
+    type('calc-tdee-weight', '80');
+    // Mifflin-St Jeor: 1.780 kcal at rest.
+    expect(await screen.findByText(/En reposo gasta 1\.?780 kcal/)).toBeDefined();
+    expect(screen.getByText(/2\.?136/)).toBeDefined();
+  });
+
+  it('says so when the figures of a run cannot be right', async () => {
+    open(false);
+    await screen.findByText('80 kg · 178 cm');
+    const type = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    type('Distancia (km)', '5');
+    type('Tiempo (min)', '25');
+    expect(screen.queryByText('Esos datos no cuadran. Revísalos.')).toBeNull();
+    type('Tiempo (seg)', '75');
+    expect(screen.getByText('Esos datos no cuadran. Revísalos.')).toBeDefined();
   });
 });

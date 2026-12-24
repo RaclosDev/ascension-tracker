@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('../api/client', () => ({
@@ -12,6 +12,8 @@ import api from '../api/client';
 import OnboardingScreen from '../components/OnboardingScreen';
 import { aboutYouErrors, heightInCm } from '../utils/aboutYou';
 import { chooseOption } from './selectMenu';
+import { clearSessionDrafts } from '../lib/sessionDrafts';
+import { setWorkoutAccountIdentity } from '../lib/workout/accountIdentity';
 
 const onComplete = vi.fn();
 const press = (name: string | RegExp) =>
@@ -19,10 +21,7 @@ const press = (name: string | RegExp) =>
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(api.get).mockResolvedValue({ data: null });
-  vi.mocked(api.put).mockResolvedValue({ data: {} });
+const open = () =>
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -30,6 +29,18 @@ beforeEach(() => {
       <OnboardingScreen onComplete={onComplete} />
     </QueryClientProvider>,
   );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  clearSessionDrafts();
+  sessionStorage.clear();
+  localStorage.clear();
+  window.history.replaceState(null, '');
+  setWorkoutAccountIdentity('nueva@test');
+  vi.mocked(api.get).mockResolvedValue({ data: null });
+  vi.mocked(api.put).mockResolvedValue({ data: {} });
+  vi.mocked(api.post).mockResolvedValue({ data: {} });
+  open();
 });
 
 async function aboutYou() {
@@ -96,6 +107,71 @@ it('finishes on a second try after one of the meals failed, and keeps the grams 
   await press('Finalizar y empezar');
   await waitFor(() => expect(onComplete).toHaveBeenCalled());
   expect(meals).toEqual(['Comida 1', 'Comida 2', 'Comida 3']);
+});
+
+it('saves the steps the plan counts on, also after a reload', async () => {
+  await aboutYou();
+  await press('Continuar');
+  await press('Continuar');
+  type('Pasos diarios', '4000');
+  await press('Guardar y continuar');
+  cleanup();
+  open();
+  await press('Finalizar y empezar');
+  await waitFor(() => expect(onComplete).toHaveBeenCalled());
+  expect(api.put).toHaveBeenCalledWith('/settings', expect.objectContaining({ stepGoal: 4000 }));
+});
+
+const back = () =>
+  act(async () => {
+    const arrived = new Promise((resolve) =>
+      window.addEventListener('popstate', resolve, { once: true }),
+    );
+    window.history.back();
+    await arrived;
+  });
+
+it('saves the pace of the deadline that was chosen', async () => {
+  await aboutYou();
+  type('Peso inicial (kg)', '80,5');
+  type('Peso objetivo (kg)', '85');
+  await press('Continuar');
+  await press('Continuar');
+  type('Plazo (semanas)', '45');
+  expect(screen.getByText(/0,1 kg\/semana/)).toBeInTheDocument();
+  await press('Guardar y continuar');
+  expect(screen.getByText(/tus \d\.\d{3} kcal/)).toBeInTheDocument();
+  await press('Finalizar y empezar');
+  await waitFor(() => expect(onComplete).toHaveBeenCalled());
+  expect(api.put).toHaveBeenCalledWith('/settings', expect.objectContaining({ weeklyGoal: 0.1 }));
+});
+
+it('«Atrás» on the phone goes one step back, and a reload keeps what was answered', async () => {
+  await aboutYou();
+  await press('Continuar');
+  expect(screen.getByRole('radio', { name: /Por defecto/ })).toBeInTheDocument();
+  await back();
+  expect(screen.getByLabelText('Edad')).toHaveValue(30);
+
+  // A reload: nothing left in memory, only what the browser keeps for this tab.
+  cleanup();
+  clearSessionDrafts();
+  open();
+  expect(screen.getByLabelText('Edad')).toHaveValue(30);
+  expect(screen.getByLabelText('Peso objetivo (kg)')).toHaveValue('76');
+  await back();
+  expect(screen.getByText('¿Quién eres?')).toBeInTheDocument();
+});
+
+it('leaves no health data behind once finished', async () => {
+  await aboutYou();
+  expect(JSON.stringify({ ...sessionStorage })).toContain('76');
+  await press('Continuar');
+  await press('Continuar');
+  await press('Guardar y continuar');
+  await press('Finalizar y empezar');
+  await waitFor(() => expect(onComplete).toHaveBeenCalled());
+  expect(Object.keys(sessionStorage).filter((key) => key.includes('onboarding'))).toEqual([]);
 });
 
 it('only the plan narrows the limits, and centimetres stay as they are', () => {

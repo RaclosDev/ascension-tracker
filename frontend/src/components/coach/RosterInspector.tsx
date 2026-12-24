@@ -75,6 +75,8 @@ export function RosterInspector({
   const tasks = clientTasks(row);
   const mine = tasks.filter((task) => task.owner === 'coach');
   const theirs = tasks.filter((task) => task.owner === 'client');
+  // What already waits for the athlete is not the coach's as well.
+  const alert = signals.find((signal) => !theirs.some((task) => task.id === signal.reason));
   const about = [
     trains ? setup?.experience : null,
     trains && setup?.trainingDays ? `${setup.trainingDays} días por semana` : null,
@@ -190,17 +192,15 @@ export function RosterInspector({
       <h3>Pendiente contigo</h3>
       {mine.length ? (
         taskList(mine)
-      ) : signals.length ? (
+      ) : alert ? (
         <ul className="roster-inspector-tasks">
           <li>
             <button
               type="button"
-              onClick={() =>
-                navigate(alertHref(link.linkId, signals[0], href, { status: row.status }))
-              }
+              onClick={() => navigate(alertHref(link.linkId, alert, href, { status: row.status }))}
             >
-              <span>{reasonStep(signals[0])}</span>
-              <small>{reasonText(signals[0])}</small>
+              <span>{reasonStep(alert)}</span>
+              <small>{reasonText(alert)}</small>
             </button>
           </li>
         </ul>

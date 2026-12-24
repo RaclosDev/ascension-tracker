@@ -64,24 +64,28 @@ function InvitationDefaults() {
   return <InvitationForm defaults={settings.data} />;
 }
 
+/** A service needs its data: what is asked to share follows what was agreed. */
+const asksFor = (services: ProfessionalSettings['services']): CoachPermissions => ({
+  training: services.training,
+  editTraining: services.training,
+  nutrition: services.nutrition,
+  editNutrition: services.nutrition,
+  body: services.progress,
+});
+const setupFor = (services: ProfessionalSettings['services']) => ({
+  ...emptySetup(),
+  services: { ...services },
+});
+
 function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
   const create = useCreateInvitation();
   const [link, setLink] = useState<string | null>(null);
   const [clientName, setClientName] = useState('');
-  const [asks, setAsks] = useState<CoachPermissions>({
-    training: defaults.services.training,
-    editTraining: defaults.services.training,
-    nutrition: defaults.services.nutrition,
-    editNutrition: defaults.services.nutrition,
-    body: defaults.services.progress,
-  });
+  const [asks, setAsks] = useState(() => asksFor(defaults.services));
   const [fillIn, setFillIn] = useState(defaults.prefill);
   const [reviewDay, setReviewDay] = useState(defaults.review.day);
   const [profile, setProfile] = useState<ProfileForm>(EMPTY_PROFILE);
-  const [setup, setSetup] = useState(() => ({
-    ...emptySetup(),
-    services: { ...defaults.services },
-  }));
+  const [setup, setSetup] = useState(() => setupFor(defaults.services));
 
   const createLink = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,9 +101,10 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
         setLink(invitationUrl(created.token));
         setClientName('');
         setProfile(EMPTY_PROFILE);
-        setFillIn(false);
-        setSetup(emptySetup());
-        setAsks(ASK_TRAINING);
+        setFillIn(defaults.prefill);
+        setReviewDay(defaults.review.day);
+        setSetup(setupFor(defaults.services));
+        setAsks(asksFor(defaults.services));
       },
       onError: (err) => toast.error(apiErrorMessage(err, 'No se pudo crear la invitación')),
     });
@@ -244,7 +249,13 @@ function InvitationForm({ defaults }: { defaults: ProfessionalSettings }) {
               ))}
             </Select>
           </label>
-          <details className="invite-more">
+          <details
+            className="invite-more"
+            // Folded, the browser cannot point at a wrong box: it neither sends nor says anything.
+            onInvalidCapture={(e) => {
+              e.currentTarget.open = true;
+            }}
+          >
             <summary>Más opciones</summary>
             <p className="coach-description">
               Nada de esto es obligatorio: podrás rellenarlo después en los ajustes del {who.one}.
@@ -475,13 +486,6 @@ function expiresIn(expiresAt: string) {
 }
 
 const SCOPES = Object.keys(PERMISSION_LABELS) as (keyof CoachPermissions)[];
-const ASK_TRAINING: CoachPermissions = {
-  training: true,
-  nutrition: false,
-  body: false,
-  editTraining: true,
-  editNutrition: false,
-};
 
 interface ProfileForm {
   sex: '' | 'M' | 'F';
