@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api, { exportUserData, exportUserPhotos } from '../api/client';
 import { forgetPendingWrites } from '../lib/pendingWrites';
+import { forgetWorkoutAccount } from '../lib/workout/storage';
 import toast from 'react-hot-toast';
 
 import WeightLossPlan from '../components/calculators/WeightLossPlan';
@@ -288,7 +289,7 @@ export default function SettingsPage() {
   const [isHevyModalOpen, setIsHevyModalOpen] = useState(false);
   const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
   const { data: customExercises = [] } = useCustomExercises();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const healthDenied = useConsents().data?.consents?.HEALTH_DATA?.granted === false;
   const { data: dashboard } = useQuery(weightDashboardQuery);
 
@@ -716,6 +717,7 @@ export default function SettingsPage() {
             await api.delete('/auth/account');
             toast.success('Cuenta borrada');
             forgetPendingWrites();
+            if (user) await forgetWorkoutAccount(user.email);
             // The server already revoked every session; this clears this device and leaves.
             await logout();
           }}

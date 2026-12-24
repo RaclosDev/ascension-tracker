@@ -19,6 +19,8 @@ let unclaimedBackup: string | null = null;
 const latestValues = new Map<string, string>();
 const pendingWrites = new Map<string, Promise<void>>();
 const unsaved = new Set<string>();
+/** Of accounts deleted from here: the store still open until the session closes does not write them again. */
+const forgotten = new Set<string>();
 
 // Two tabs with the same session open would overwrite each other, the last write winning. Every write is
 // announced to the other tabs, which pick it up and follow it, so they edit one session instead of two.
@@ -149,7 +151,7 @@ export const workoutStorage: StateStorage = {
     }
   },
   setItem: async (name, value) => {
-    if (name === UNBOUND_WORKOUT_KEY) return;
+    if (name === UNBOUND_WORKOUT_KEY || forgotten.has(name)) return;
     const previous = latestValues.get(name);
     // Nothing new (for instance, this tab just followed another one): no write and no echo to the others.
     if (
@@ -184,3 +186,10 @@ export const workoutStorage: StateStorage = {
     }
   },
 };
+
+/** The account is gone: its session, its queue and what it kept here go with it. */
+export async function forgetWorkoutAccount(email: string) {
+  const name = workoutAccountKey(email);
+  forgotten.add(name);
+  await workoutStorage.removeItem(name);
+}
