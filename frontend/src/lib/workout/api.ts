@@ -831,13 +831,20 @@ export const useImportWorkouts = () => {
       importedWorkouts: number;
       createdExercises: number;
       totalSets: number;
+      skippedWorkouts: number;
     }) => {
       queryClient.invalidateQueries({ queryKey: ['recentWorkouts'] });
       queryClient.invalidateQueries({ queryKey: ['workoutHistory'] });
       queryClient.invalidateQueries({ queryKey: ['customExercises'] });
       queryClient.invalidateQueries({ queryKey: ['doneExercises'] });
+      const { importedWorkouts: added, skippedWorkouts: skipped } = data;
+      const nuevos = added === 1 ? '1 entreno nuevo' : `${added} entrenos nuevos`;
       toast.success(
-        `Importados con éxito ${data.importedWorkouts} entrenamientos (${data.totalSets} series).`,
+        !skipped
+          ? nuevos
+          : added
+            ? `${nuevos}, ${skipped} ya ${skipped === 1 ? 'estaba' : 'estaban'}`
+            : 'Nada nuevo: esos entrenos ya estaban',
       );
     },
     onError: (err: unknown) => {

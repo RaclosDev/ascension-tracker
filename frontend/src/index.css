@@ -3215,15 +3215,23 @@ input[type='range']:active::-moz-range-thumb {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* Su propia columna, entre el último campo y la marca: encima de un campo se borraba sin querer. */
+  .set-grid-header,
+  .set-row {
+    --set-bin: 28px;
+  }
   .set-row {
     position: relative;
+  }
+  .set-row > .set-check-btn {
+    grid-column: -2;
   }
   .set-row .desktop-row-delete-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     position: absolute;
-    right: 48px;
+    right: calc(44px + 0.25rem + 0.5rem);
     top: 50%;
     transform: translateY(-50%);
     width: 28px;

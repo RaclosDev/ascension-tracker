@@ -1,4 +1,5 @@
-import { equipmentLabel } from '@/lib/workout/equipmentOptions';
+import { MUSCLE_OPTIONS } from '@/lib/workout/equipmentOptions';
+import { Select } from '../ui/select';
 import { ModalFrame } from '../ui/ModalFrame';
 import { useFileTextReader } from '../ui/useFileTextReader';
 import React, { useState, useRef, useEffect } from 'react';
@@ -16,7 +17,7 @@ import {
 import { parseHevyCsv, ParsedHevyImport } from '@/lib/workout/import';
 import { useExerciseCatalog } from '@/lib/workout/catalog-query';
 import { useImportWorkouts } from '@/lib/workout/api';
-import { Exercise } from '@/lib/workout/types';
+import type { Exercise, MuscleGroup } from '@/lib/workout/types';
 import { formatDay } from '@/lib/workout/format';
 
 interface HevyImportModalProps {
@@ -33,6 +34,14 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
   const [fileName, setFileName] = useState<string | null>(null);
   const [parsedData, setParsedData] = useState<ParsedHevyImport | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  /** The muscle chosen here for an exercise the app does not know. */
+  const [muscles, setMuscles] = useState<Record<string, MuscleGroup>>({});
+  const created = (parsedData?.newCustomExercises ?? []).map((ex) => ({
+    ...ex,
+    muscle: muscles[ex.id] ?? ex.muscle,
+  }));
+  const unknown = created.filter((ex) => !ex.muscle).length;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { read, cancel } = useFileTextReader(isOpen);
@@ -91,10 +100,10 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
   };
 
   const handleConfirmImport = async () => {
-    if (!parsedData) return;
+    if (!parsedData || unknown) return;
     try {
       await importMutation.mutateAsync({
-        customExercises: parsedData.newCustomExercises,
+        customExercises: created as Exercise[],
         workouts: parsedData.workouts,
       });
       onClose();
@@ -344,7 +353,16 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
             </div>
           )}
 
-          {parsedData.newCustomExercises.length > 0 ? (
+          {parsedData.withoutWeights && (
+            <p
+              role="status"
+              style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-danger)' }}
+            >
+              El archivo no trae la columna de peso: los entrenos se importarán sin kilos.
+            </p>
+          )}
+
+          {created.length > 0 ? (
             <div
               style={{
                 backgroundColor: 'rgba(59, 130, 246, 0.05)',
@@ -365,35 +383,57 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
                 }}
               >
                 <CheckCircle2 size={16} />
-                {parsedData.newCustomExercises.length === 1
+                {created.length === 1
                   ? '1 ejercicio nuevo'
-                  : `${parsedData.newCustomExercises.length} ejercicios nuevos`}{' '}
+                  : `${created.length} ejercicios nuevos`}{' '}
                 a registrar en tu catálogo
               </div>
-              <div
+              <ul
                 style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '0.4rem',
-                  maxHeight: '100px',
+                  display: 'grid',
+                  gap: '0.5rem',
+                  maxHeight: '240px',
+                  margin: 0,
+                  padding: 0,
                   overflowY: 'auto',
+                  listStyle: 'none',
                 }}
               >
-                {parsedData.newCustomExercises.map((ex) => (
-                  <span
+                {created.map((ex) => (
+                  <li
                     key={ex.id}
                     style={{
-                      fontSize: '0.75rem',
-                      padding: '0.2rem 0.5rem',
-                      backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                      borderRadius: '0.25rem',
-                      color: 'var(--text-main, #f4f4f5)',
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(0, 1fr) 9.5rem',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      fontSize: '0.85rem',
                     }}
                   >
-                    {ex.name} ({ex.muscle} · {equipmentLabel(ex.equipment)})
-                  </span>
+                    <span style={{ overflowWrap: 'anywhere' }}>{ex.name}</span>
+                    <Select
+                      className="form-input"
+                      aria-label={`Músculo de ${ex.name}`}
+                      value={ex.muscle ?? ''}
+                      onChange={(event) =>
+                        setMuscles((all) => ({
+                          ...all,
+                          [ex.id]: event.target.value as MuscleGroup,
+                        }))
+                      }
+                    >
+                      <option value="" disabled hidden>
+                        Elige músculo
+                      </option>
+                      {MUSCLE_OPTIONS.map((muscle) => (
+                        <option key={muscle.id} value={muscle.id}>
+                          {muscle.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           ) : (
             <div
@@ -441,12 +481,13 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
         {parsedData && (
           <button
             onClick={handleConfirmImport}
-            disabled={importMutation.isPending}
+            disabled={importMutation.isPending || unknown > 0}
             aria-label={`Confirmar e importar ${parsedData.workouts.length} entrenamientos`}
             style={{
               padding: '0.6rem 1.25rem',
               borderRadius: '0.5rem',
               border: 'none',
+              opacity: unknown ? 0.5 : undefined,
               background: 'var(--color-primary)',
               color: 'var(--color-primary-foreground)',
               fontSize: '0.875rem',
@@ -462,6 +503,12 @@ export function HevyImportModal({ isOpen, onClose, customExercises = [] }: HevyI
                 <Loader2 size={16} className="animate-spin" />
                 Importando...
               </>
+            ) : unknown ? (
+              unknown === 1 ? (
+                'Falta 1 músculo'
+              ) : (
+                `Faltan ${unknown} músculos`
+              )
             ) : (
               `Confirmar e Importar (${parsedData.workouts.length})`
             )}

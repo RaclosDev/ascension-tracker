@@ -1,6 +1,9 @@
 import { SetType, Exercise, CompletedWorkout, WorkoutSet, WorkoutExercise } from './types';
 import { uid } from '@/lib/utils';
-import { EXERCISE_CATALOG } from './exercises';
+import { BASE_EXERCISES, EXERCISE_CATALOG } from './exercises';
+import { cleanDecimal, clockOf } from './format';
+import { catalogIdOfHevy } from './hevyNames';
+import { doseUnit, type DoseUnit } from './hold';
 
 const MONTH_MAP: Record<string, number> = {
   ene: 0,
@@ -176,7 +179,8 @@ export function parseSetType(type: string): SetType {
 }
 
 export function inferExerciseMetadata(title: string): {
-  muscle: Exercise['muscle'];
+  /** Null when the name does not say it: the athlete chooses it. */
+  muscle: Exercise['muscle'] | null;
   equipment: Exercise['equipment'];
 } {
   const normalizedTitle = title.trim().toLowerCase();
@@ -213,8 +217,10 @@ export function inferExerciseMetadata(title: string): {
   }
 
   // Muscle heuristics
-  let muscle: Exercise['muscle'] = 'pecho';
-  if (
+  let muscle: Exercise['muscle'] | null = null;
+  if (/bench press|chest|push.?up|press banca|pectoral|\bpecho\b|flexiones/.test(normalizedTitle)) {
+    muscle = 'pecho';
+  } else if (
     normalizedTitle.includes('squat') ||
     normalizedTitle.includes('sentadilla') ||
     normalizedTitle.includes('prensa') ||
@@ -290,25 +296,50 @@ export function inferExerciseMetadata(title: string): {
   return { muscle, equipment };
 }
 
+/** An own exercise to create; without a muscle, the athlete has yet to choose it. */
+export type ImportedExercise = Omit<Exercise, 'muscle'> & {
+  muscle: Exercise['muscle'] | null;
+  measure: 'REPS' | 'SECONDS' | 'MINUTES';
+};
+const MEASURE = { '': 'REPS', s: 'SECONDS', min: 'MINUTES' } as const;
+
 export interface ParsedHevyImport {
   workouts: CompletedWorkout[];
-  newCustomExercises: Exercise[];
+  newCustomExercises: ImportedExercise[];
+  /** The file says nothing of kilos or pounds. */
+  withoutWeights: boolean;
   totalSets: number;
   firstDate: number | null;
   lastDate: number | null;
 }
 
-function roundToTwoDecimals(val: string): string {
-  if (!val || !val.trim()) return '';
-  const num = parseFloat(val.replace(',', '.'));
-  if (Number.isNaN(num) || !Number.isFinite(num)) return '';
-  return (Math.round(num * 100) / 100).toString();
-}
+const KG_PER_LB = 0.45359237;
+const KM_PER_MILE = 1.609344;
+/** A figure of the file in the app's unit, rounded as one typed in the app. */
+const amount = (text: string, factor = 1) => {
+  const n = Number.parseFloat(text.replace(',', '.'));
+  return cleanDecimal(n * factor);
+};
+/** «8» or «8.0»: whole repetitions. */
+const whole = (text: string) => {
+  const n = Math.round(Number.parseFloat(text.replace(',', '.')));
+  return n > 0 ? String(n) : '';
+};
+/** Longer than this without a distance is not something held. */
+const LONGEST_HOLD = 600;
+
+const unitOf = (exercise: Exercise) =>
+  doseUnit({
+    exerciseId: exercise.id,
+    exerciseName: exercise.name,
+    muscle: exercise.muscle,
+  });
 
 export function parseHevyCsv(
   csvContent: string,
   catalog: Exercise[] = EXERCISE_CATALOG,
   currentCustomExercises: Exercise[] = [],
+  base: Exercise[] = BASE_EXERCISES,
 ): ParsedHevyImport {
   const rows = parseCsvRows(csvContent);
   if (rows.length < 2) {
@@ -331,6 +362,9 @@ export function parseHevyCsv(
     durationSeconds: header.indexOf('duration_seconds'),
     rpe: header.indexOf('rpe'),
   };
+  // The export goes in the units of the account.
+  const weightLbs = header.indexOf('weight_lbs');
+  const distanceMiles = header.indexOf('distance_miles');
 
   if (colIndex.exerciseTitle === -1 || colIndex.startTime === -1) {
     throw new Error(
@@ -339,8 +373,29 @@ export function parseHevyCsv(
   }
 
   const workoutsMap = new Map<string, CompletedWorkout>();
-  const newCustomExercises: Exercise[] = [];
+  const newCustomExercises: ImportedExercise[] = [];
   const exerciseIdByName = new Map<string, string>();
+
+  /** What each exercise counts, by what the file has of it. */
+  const counted = new Map<string, { reps: boolean; far: boolean; seconds: number }>();
+  for (const row of rows.slice(1)) {
+    const name = (row[colIndex.exerciseTitle] ?? '').trim().toLowerCase();
+    const seen = counted.get(name) ?? { reps: false, far: false, seconds: 0 };
+    counted.set(name, {
+      reps: seen.reps || !!whole(row[colIndex.reps] ?? ''),
+      far:
+        seen.far ||
+        Number(amount(row[colIndex.distanceKm] ?? '')) > 0 ||
+        Number(amount(row[distanceMiles] ?? '')) > 0,
+      seconds: Math.max(seen.seconds, Number(whole(row[colIndex.durationSeconds] ?? ''))),
+    });
+  }
+  /** Minutes in one counted by repetitions, or the other way round, would not be read. */
+  const fits = (exercise: Exercise, name: string) => {
+    const { reps = false, seconds = 0 } = counted.get(name) ?? {};
+    return unitOf(exercise) === '' ? reps || !seconds : !reps;
+  };
+  const unitById = new Map<string, DoseUnit>();
 
   const getExerciseId = (rawTitle: string): string => {
     const title = rawTitle.trim();
@@ -350,20 +405,25 @@ export function parseHevyCsv(
       return exerciseIdByName.get(normalized)!;
     }
 
-    // Hevy and Strong export English names; the catalogue keeps them in nameEn.
-    const catalogMatch = catalog.find(
-      (e) => e.name.toLowerCase() === normalized || e.nameEn?.toLowerCase() === normalized,
-    );
-    if (catalogMatch) {
-      exerciseIdByName.set(normalized, catalogMatch.id);
-      return catalogMatch.id;
-    }
+    const found = (exercise: Exercise) => {
+      exerciseIdByName.set(normalized, exercise.id);
+      unitById.set(exercise.id, unitOf(exercise));
+      return exercise.id;
+    };
 
+    // An own one first: what was imported before under that name is in it.
     const customMatch = currentCustomExercises.find((e) => e.name.toLowerCase() === normalized);
-    if (customMatch) {
-      exerciseIdByName.set(normalized, customMatch.id);
-      return customMatch.id;
-    }
+    if (customMatch) return found(customMatch);
+
+    // The catalogue keeps the English names in nameEn.
+    const known = catalogIdOfHevy(title);
+    const listed = [...base, ...catalog];
+    const match =
+      listed.find((e) => e.name.toLowerCase() === normalized) ??
+      listed.find((e) => e.id === known) ??
+      listed.find((e) => e.nameEn?.toLowerCase() === normalized);
+    const catalogMatch = listed.find((e) => e.id === match?.duplicateOf) ?? match;
+    if (catalogMatch && fits(catalogMatch, normalized)) return found(catalogMatch);
 
     const newlyCreated = newCustomExercises.find((e) => e.name.toLowerCase() === normalized);
     if (newlyCreated) {
@@ -372,14 +432,23 @@ export function parseHevyCsv(
     }
 
     const { muscle, equipment } = inferExerciseMetadata(title);
-    const newEx: Exercise = {
+    const { reps = false, far = false, seconds = 0 } = counted.get(normalized) ?? {};
+    const unit: DoseUnit =
+      reps || (!far && !seconds)
+        ? ''
+        : far || muscle === 'cardio' || seconds > LONGEST_HOLD
+          ? 'min'
+          : 's';
+    const newEx: ImportedExercise = {
       id: uid(),
       name: sanitizeCsvFormula(title).substring(0, 100),
       muscle,
       equipment,
       custom: true,
+      measure: MEASURE[unit],
     };
     newCustomExercises.push(newEx);
+    unitById.set(newEx.id, unit);
     exerciseIdByName.set(normalized, newEx.id);
     return newEx.id;
   };
@@ -400,10 +469,16 @@ export function parseHevyCsv(
     const supersetId = getVal(colIndex.supersetId);
     const exerciseNotes = getVal(colIndex.exerciseNotes);
     const setTypeRaw = getVal(colIndex.setType);
-    const weightKg = getVal(colIndex.weightKg);
+    const weight =
+      colIndex.weightKg !== -1
+        ? amount(getVal(colIndex.weightKg))
+        : amount(getVal(weightLbs), KG_PER_LB);
     const reps = getVal(colIndex.reps);
-    const distanceKm = getVal(colIndex.distanceKm);
-    const durationSeconds = getVal(colIndex.durationSeconds);
+    const distance =
+      colIndex.distanceKm !== -1
+        ? amount(getVal(colIndex.distanceKm))
+        : amount(getVal(distanceMiles), KM_PER_MILE);
+    const seconds = whole(getVal(colIndex.durationSeconds));
     const rpe = getVal(colIndex.rpe);
 
     if (!exerciseTitle && !startTimeRaw) continue;
@@ -447,13 +522,15 @@ export function parseHevyCsv(
       workout.exercises.push(currentExerciseBlock);
     }
 
+    // Something held keeps its seconds where the repetitions go; the rest, as a clock reads them.
+    const held = unitById.get(exerciseId) === 's' && !whole(reps);
     const newSet: WorkoutSet = {
       id: uid(),
       type: parseSetType(setTypeRaw),
-      weight: roundToTwoDecimals(weightKg).substring(0, 20),
-      reps: reps.replace(/[^\d]/g, '').substring(0, 20),
-      distance: roundToTwoDecimals(distanceKm).substring(0, 20),
-      duration: durationSeconds ? `${durationSeconds.substring(0, 10)}s` : '',
+      weight: weight.substring(0, 20),
+      reps: held ? seconds : whole(reps),
+      distance: distance.substring(0, 20),
+      duration: seconds && !held ? clockOf(Number(seconds) / 60) : '',
       rpe: rpe.substring(0, 20),
       completed: true,
     };
@@ -466,6 +543,7 @@ export function parseHevyCsv(
   return {
     workouts,
     newCustomExercises,
+    withoutWeights: colIndex.weightKg === -1 && weightLbs === -1,
     totalSets,
     firstDate,
     lastDate,

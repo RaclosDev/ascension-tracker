@@ -12,7 +12,7 @@ export function loadText(load?: PrescribedLoad | null): string {
   const lift = { squat: 'sentadilla', bench: 'banca', deadlift: 'peso muerto' }[
     load.lift ?? 'squat'
   ];
-  return `${n(load.amount)} % TM ${lift}${load.resolvedKg != null ? ` = ${n(load.resolvedKg)} kg${unit} (TM ${load.referenceKg == null ? '—' : n(load.referenceKg)} kg, ${load.referenceDate})` : ` · redondeo ${n(load.increment ?? 2.5)} kg`}`;
+  return `${n(load.amount)} % TM ${lift}${load.resolvedKg != null ? ` = ${n(load.resolvedKg)} kg${unit} (TM ${load.referenceKg == null ? '—' : n(load.referenceKg)} kg, ${new Date(`${load.referenceDate}T00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })})` : ` · redondeo ${n(load.increment ?? 2.5)} kg`}`;
 }
 /** «Top set −10 %»: a back-off read as how much lighter it is than the top set. */
 export const topShareText = (percent: number) => `top set −${n(100 - percent)} %`;
