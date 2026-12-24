@@ -278,6 +278,29 @@ class CoachAssignmentIntegrationTest {
     }
 
     @Test
+    void emptyingARepeatedWeekLeavesTheOnesThatFollowedItAsTheyWere() throws Exception {
+        String coach = coach(); String link = accept(user(), invite(coach), EDIT);
+        LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+        String base = "/api/coach/clients/" + link;
+        saveWeek(coach, base, monday, 0, "Uno");
+        repeatWeek(coach, base, monday, monday.plusWeeks(1));
+        repeatWeek(coach, base, monday.plusWeeks(1), monday.plusWeeks(2));
+
+        mvc.perform(as(put(base + "/weeks/" + monday), coach).contentType("application/json").content(
+                "{\"expectedVersion\":1,\"content\":{\"program\":{\"name\":\"Uno\",\"status\":\"DRAFT\",\"weeks\":1,\"days\":[]},"
+                        + "\"privateNotes\":\"\",\"intent\":\"BUILD\",\"decision\":\"\"}}")).andExpect(status().isOk());
+
+        mvc.perform(as(get(base + "/weeks/" + monday.plusWeeks(1)), coach))
+                .andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.linkedFrom").doesNotExist())
+                .andExpect(jsonPath("$.content.program.days[0].name").value("Uno"));
+        // The third still repeats the second, which keeps its sessions.
+        mvc.perform(as(get(base + "/weeks/" + monday.plusWeeks(2)), coach))
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.linkedFrom").value(monday.plusWeeks(1).toString()))
+                .andExpect(jsonPath("$.content.program.days[0].name").value("Uno"));
+    }
+
+    @Test
     void takingBackAPublishedWeekKeepsWhatTheAthleteTrainedInIt() throws Exception {
         String coach = coach(); String client = user(); String link = accept(client, invite(coach), EDIT);
         LocalDate monday = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
