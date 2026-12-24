@@ -8,7 +8,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -105,13 +108,22 @@ public class NutritionService {
     @Transactional
     public List<MealDTO> resetDefaultMeals(String userEmail) {
         userDataQuotaService.acquireUserQuotaLock(userEmail);
+        // The ones that keep their name keep their key: what is logged in them stays in them.
+        Map<String, String> keys = new HashMap<>();
+        for (Meal meal : mealRepository.findAllByUserEmailOrderBySortOrderAsc(userEmail)) {
+            if (meal.getMealKey() != null) keys.put(meal.getName().trim().toLowerCase(Locale.ROOT), meal.getMealKey());
+        }
         mealRepository.deleteAllByUserEmail(userEmail);
-        seedDefaultMeals(userEmail);
+        seedDefaultMeals(userEmail, keys);
         return getMeals(userEmail);
     }
 
     @Transactional
     public void seedDefaultMeals(String userEmail) {
+        seedDefaultMeals(userEmail, Map.of());
+    }
+
+    private void seedDefaultMeals(String userEmail, Map<String, String> keys) {
         if (userDataQuotaService != null) {
             userDataQuotaService.acquireUserQuotaLock(userEmail);
         }
@@ -124,6 +136,10 @@ public class NutritionService {
             Meal.builder().userEmail(userEmail).name("Cena").icon("🌙").sortOrder(2).startTime("20:00").endTime("05:59").build(),
             Meal.builder().userEmail(userEmail).name("Snacks").icon("🍎").sortOrder(3).startTime("11:00").endTime("13:00").isDefault(true).build()
         );
+        for (Meal meal : defaultMeals) {
+            String key = keys.get(meal.getName().toLowerCase(Locale.ROOT));
+            if (key != null) meal.setMealKey(key);
+        }
         try {
             mealRepository.saveAll(defaultMeals);
         } catch (org.springframework.dao.DataIntegrityViolationException ignored) {

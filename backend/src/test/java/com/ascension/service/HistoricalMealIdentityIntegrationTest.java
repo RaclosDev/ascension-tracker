@@ -48,6 +48,23 @@ class HistoricalMealIdentityIntegrationTest {
 
     @Test
     @Transactional
+    void whatIsLoggedStaysInItsMealWhenTheDefaultsComeBack() {
+        String email = "reset-meals@example.com";
+        users.ensureUserExists(email, "Reset", null);
+        var breakfast = meals.getMeals(email).get(0);
+        logs.addFoodLog(email, FoodLogDTO.builder().date(LocalDate.now()).mealKey(breakfast.getMealKey())
+                .product("Apple").quantity(100).kcal(50).build());
+        meals.addMeal(com.ascension.dto.MealDTO.builder().name("Recena").build(), email);
+
+        var defaults = meals.resetDefaultMeals(email);
+
+        assertThat(defaults).hasSize(4);
+        assertThat(defaults.get(0).getMealKey()).isEqualTo(breakfast.getMealKey());
+        assertThat(logs.getFoodLogsByDate(email, LocalDate.now()).get(0).getMealIndex()).isZero();
+    }
+
+    @Test
+    @Transactional
     void reorderingDoesNotRelabelPreviousFoodLogs() {
         String email = "historical-meals@example.com";
         users.ensureUserExists(email, "Meals", null);
