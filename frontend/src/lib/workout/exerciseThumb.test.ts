@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { exerciseThumb } from './exerciseThumb';
+import { exerciseGif, exerciseThumb } from './exerciseThumb';
 
-const BASE = 'https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main';
+const DATASET = 'https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset';
+const BASE = `${DATASET}/main`;
+const FIXED = `${DATASET}/7455efae41b330c265e7cd4b78dfa848e7ce5ebd`;
 
 describe('exerciseThumb', () => {
-  it('swaps a dataset GIF for its still JPG', () => {
+  it('swaps a dataset GIF for its still JPG, from the version that has it', () => {
     expect(exerciseThumb(`${BASE}/videos/0025-EIeI8Vf.gif`)).toBe(
-      `${BASE}/images/0025-EIeI8Vf.jpg`,
+      `${FIXED}/images/0025-EIeI8Vf.jpg`,
     );
   });
 
@@ -22,5 +24,18 @@ describe('exerciseThumb', () => {
     expect(exerciseThumb(undefined)).toBeUndefined();
     expect(exerciseThumb(null)).toBeUndefined();
     expect(exerciseThumb('')).toBeUndefined();
+  });
+});
+
+describe('exerciseGif', () => {
+  it('reads a dataset GIF from the version that has it', () => {
+    const fixed = `${FIXED}/videos/0025-EIeI8Vf.gif`;
+    expect(exerciseGif(`${BASE}/videos/0025-EIeI8Vf.gif`)).toBe(fixed);
+    expect(exerciseGif(fixed)).toBe(fixed);
+  });
+
+  it('leaves own images alone', () => {
+    const own = 'data:image/jpeg;base64,AAAA';
+    expect(exerciseGif(own)).toBe(own);
   });
 });

@@ -1,6 +1,7 @@
 import { ExerciseTrend } from './ExerciseTrend';
 import { exerciseHistoryStats } from '../../utils/exerciseHistoryStats';
 import { clockOf, setText } from '@/lib/workout/format';
+import { exerciseGif } from '@/lib/workout/exerciseThumb';
 import { doseUnit } from '@/lib/workout/hold';
 import { VariantSelector } from './variant-selector';
 import { useMemo, useState } from 'react';
@@ -145,7 +146,7 @@ export function ExerciseDetailsModal({ exercise, onClose }: Props) {
         >
           {customGifs[exercise.id] !== 'none' && (customGifs[exercise.id] || exercise.gifUrl) ? (
             <img
-              src={customGifs[exercise.id] || exercise.gifUrl}
+              src={exerciseGif(customGifs[exercise.id] || exercise.gifUrl || '')}
               alt={exercise.name}
               loading="lazy"
               decoding="async"
